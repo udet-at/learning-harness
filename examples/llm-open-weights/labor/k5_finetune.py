@@ -5,7 +5,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 MODEL = os.environ.get("MODEL", "Qwen/Qwen3-0.6B")
 LR = float(os.environ.get("LR", "1e-5"))
-EPOCHS = int(os.environ.get("EPOCHS", "4"))
+EPOCHS = int(os.environ.get("EPOCHS", "6"))
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 torch.manual_seed(0)
 random.seed(0)

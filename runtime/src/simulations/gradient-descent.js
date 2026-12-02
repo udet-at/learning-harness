@@ -24,7 +24,7 @@ const TEXT = {
     ready: "Tap + next to Steps to take a step.", left: "left valley", right: "right valley" },
 };
 
-const W = 420, H = 230, X0 = 34, X1 = 410, Y0 = 16, Y1 = 196, WMIN = -4, WMAX = 4, LMAX = 4;
+const W = 420, H = 238, X0 = 34, X1 = 410, Y0 = 26, Y1 = 200, WMIN = -4, WMAX = 4, LMAX = 4;
 const round = (x) => Math.round(x * 1e6) / 1e6;
 
 export const lossAt = (w) => 0.1 * (w * w - 4) ** 2 + 0.35 * w + 0.75;
@@ -103,8 +103,8 @@ export default {
     const axes = s("g", {},
       s("line", { x1: X0, x2: X1, y1: Y1, y2: Y1, style: "stroke:var(--muted)", "stroke-width": 1 }),
       s("line", { x1: X0, x2: X0, y1: Y0, y2: Y1, style: "stroke:var(--muted)", "stroke-width": 1 }),
-      s("text", { x: X1, y: Y1 + 16, "text-anchor": "end", "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.weight),
-      s("text", { x: X0 + 4, y: Y0 + 2, "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.loss),
+      s("text", { x: X1, y: Y1 + 32, "text-anchor": "end", "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.weight),
+      s("text", { x: X0 - 30, y: Y0 - 12, "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.loss),
       ...[-4, -2, 0, 2, 4].map((w) => s("text", { x: X(w), y: Y1 + 14, "text-anchor": "middle", "font-size": 9.5, fill: "currentColor", opacity: 0.6 }, fmt(w, lang))),
       s("polyline", { points: curve.join(" "), fill: "none", stroke: "#2d6fc0", "stroke-width": 2.5 }));
     const old = s("polyline", { fill: "none", stroke: "#9b4fb0", "stroke-width": 1.8, "stroke-dasharray": "6 4", opacity: 0.8 });

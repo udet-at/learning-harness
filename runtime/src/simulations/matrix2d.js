@@ -19,7 +19,7 @@ const TEXT = {
     less: "smaller", more: "larger", probe: "Input", image: "Output", identity: "Nothing changed." },
 };
 
-const SIZE = 300, C = SIZE / 2, U = 38; // centre and pixels per unit
+const SIZE = 300, C = SIZE / 2, U = 48; // centre and pixels per unit
 const COL = { e1: "#d9772b", e2: "#2d6fc0", probe: "#2f8a4b" };
 const round = (x) => Math.round(x * 1e6) / 1e6;
 
@@ -140,8 +140,6 @@ export default {
         s("path", { d: `M${x0 + 6} 40 h-6 v58 h6 M${x0 + 86} 40 h6 v58 h-6`, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }),
         cell(x0 + 24, 64, dv.a, COL.e1), cell(x0 + 66, 64, dv.b, COL.e2),
         cell(x0 + 24, 90, dv.c, COL.e1), cell(x0 + 66, 90, dv.d, COL.e2),
-        s("text", { x: x0 + 24, y: 30, "text-anchor": "middle", "font-size": 10, fill: COL.e1 }, "a  c"),
-        s("text", { x: x0 + 66, y: 30, "text-anchor": "middle", "font-size": 10, fill: COL.e2 }, "b  d"),
       );
       if (p.showDet) {
         panel.append(

@@ -2,7 +2,8 @@
 // (.sim-ctl[data-key][data-dir]) so phones and simulated learners can set up any state without dragging.
 //
 // renderControls(el, { rows, vars, state, change, fixedLabel, columns })
-//   rows: [{ key, name, format(value) -> string, less, more }]  (less / more: screen reader words)
+//   rows: [{ key, name, format(value) -> string, less, more, wrap }]  (less / more: screen reader words;
+//         wrap: circular value such as an angle)
 //   vars: module.variables(params)
 //   change(partial): applies a state change
 //   columns: optional [{ title, className, keys: [...] }] to group the rows
@@ -40,8 +41,13 @@ export function renderControls(el, { rows, vars, state, change, fixedLabel = "fe
           b.dataset.dir = String(dir);
           b.textContent = text;
           b.setAttribute("aria-label", `${r.name}: ${aria ?? text}`);
-          const next = round(state[key] + dir * v.step);
-          b.disabled = next < v.min - 1e-9 || next > v.max + 1e-9;
+          let next = round(state[key] + dir * v.step);
+          if (r.wrap) {
+            // circular values (angles): stepping past one end comes back at the other
+            const span = v.max - v.min + v.step;
+            next = round(((((next - v.min) % span) + span) % span) + v.min);
+          }
+          b.disabled = !r.wrap && (next < v.min - 1e-9 || next > v.max + 1e-9);
           b.addEventListener("click", () => change({ [key]: next }));
           return b;
         };

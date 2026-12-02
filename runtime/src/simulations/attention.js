@@ -134,8 +134,9 @@ export default {
         );
         if (!hidden && w > 0.005) {
           const x1 = cx(q), x2 = x, h = 22 + Math.abs(x2 - x1) * 0.35;
-          const d = i === q ? `M${x1 - 8} ${ROW_Y + 34} q8 22 16 0` : `M${x1} ${ROW_Y + 34} Q${(x1 + x2) / 2} ${ROW_Y + 34 + h} ${x2} ${ROW_Y + 34}`;
-          arcs.append(s("path", { d, fill: "none", stroke: COLORS[i % COLORS.length], "stroke-width": 1 + w * 12, opacity: 0.25 + w * 0.7, "stroke-linecap": "round" }));
+          const self = i === q;
+          const d = self ? `M${x1 - 10} ${ROW_Y + 34} C${x1 - 14} ${ROW_Y + 60} ${x1 + 14} ${ROW_Y + 60} ${x1 + 10} ${ROW_Y + 34}` : `M${x1} ${ROW_Y + 34} Q${(x1 + x2) / 2} ${ROW_Y + 34 + h} ${x2} ${ROW_Y + 34}`;
+          arcs.append(s("path", { d, fill: "none", stroke: COLORS[i % COLORS.length], "stroke-width": 1 + w * (self ? 6 : 12), opacity: 0.25 + w * 0.7, "stroke-linecap": "round" }));
         }
       });
       // compass: keys and the query
@@ -180,7 +181,7 @@ export default {
       renderControls(controls, {
         rows: [
           { key: "pos", name: t.pos, format: (v) => `„${p.tokens[v - 1]?.label}“`, less: t.left, more: t.right },
-          { key: "angle", name: t.angle, format: (v) => `${v}°`, less: t.cw, more: t.ccw },
+          { key: "angle", name: t.angle, format: (v) => `${v}°`, less: t.cw, more: t.ccw, wrap: true },
           { key: "sharp", name: t.sharp, format: (v) => fmt(v, lang, 1), less: t.less, more: t.more },
           { key: "mask", name: t.mask, format: (v) => (v ? t.on : t.off), less: t.off, more: t.on },
         ],

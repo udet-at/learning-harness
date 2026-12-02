@@ -95,7 +95,6 @@ export default {
     const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, class: "sim-svg", role: "img", "aria-label": "" },
       s("text", { x: LABEL_W, y: 22, "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.score),
       s("text", { x: PROB_X, y: 22, "font-size": 10.5, fill: "currentColor", opacity: 0.75 }, t.prob),
-      s("text", { x: PROB_X - 18, y: TOP + (p.tokens.length * ROW) / 2 + 4, "text-anchor": "middle", "font-size": 18, fill: "currentColor", opacity: 0.5 }, "→"),
       rows);
     const ctx = document.createElement("p");
     ctx.className = "sim-status";
