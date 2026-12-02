@@ -78,3 +78,38 @@ test("server adapter keeps events offline and syncs later", async () => {
   assert.equal((await readAll(remote)).length, 2);
   assert.equal((await readAll(store)).length, 2, "events from the other device arrived locally");
 });
+
+import { createClaudeStore } from "../src/storage/claude.js";
+
+function fakeClaude() {
+  const docs = new Map();
+  const collection = (path) => ({
+    doc: (id) => ({
+      async set(body) {
+        docs.set(`${path}/${id}`, structuredClone(body));
+      },
+    }),
+    where: (field, op, value) => ({
+      async get() {
+        const matched = [...docs].filter(([k, v]) => k.startsWith(path + "/") && v[field] === value).map(([, v]) => ({ data: () => v }));
+        return { docs: matched };
+      },
+    }),
+  });
+  return { docs, claude: { use: async (name) => (name === "db" ? { collection } : name === "user" ? { id: async () => "u1" } : null) } };
+}
+
+test("the Claude adapter packs events into per-device chunks and reloads them", async () => {
+  const { docs, claude } = fakeClaude();
+  const kv = new Map();
+  const kvApi = { getItem: (k) => kv.get(k) ?? null, setItem: (k, v) => kv.set(k, v) };
+  const store = await createClaudeStore("demo", { claude, kv: kvApi });
+  const events = Array.from({ length: 160 }, (_, i) => createEvent({ course: "demo", type: "block.opened", data: { i }, now: new Date(1e12 + i) }));
+  for (const e of events) await store.append([e]);
+  assert.deepEqual(await store.append([events[0]]), { accepted: 0, duplicates: 1 });
+  assert.equal(docs.size, 2, "rolled over into a second chunk");
+  assert.ok([...docs.keys()].every((k) => k.startsWith("data/users/u1/log~demo~")));
+  const again = await createClaudeStore("demo", { claude, kv: kvApi });
+  const { events: read } = await again.read();
+  assert.equal(read.length, 160);
+});

@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Runtime for interactive learning artifacts. No runtime dependencies.",
   "scripts": {
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "test:llm": "node --test test-llm/*.test.js"
   }
 }

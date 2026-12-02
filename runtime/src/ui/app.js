@@ -162,8 +162,16 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     return h("button", {
       onclick: async () => {
         const text = await exportLog(store, course.id);
+        const filename = `${course.id}-${new Date().toISOString().slice(0, 10)}.learning-log.ndjson`;
+        // Inside a Claude artifact plain downloads are blocked; the "downloads" capability offers the file instead.
+        const downloads = globalThis.claude?.use ? await globalThis.claude.use("downloads").catch(() => null) : null;
+        if (downloads) {
+          await downloads.save({ filename, data: new Blob([text], { type: "application/x-ndjson" }) }).catch(() => {});
+          kvSet(key("last-export", course.id), String(Date.now()));
+          return;
+        }
         const url = URL.createObjectURL(new Blob([text], { type: "application/x-ndjson" }));
-        const a = h("a", { href: url, download: `${course.id}-${new Date().toISOString().slice(0, 10)}.learning-log.ndjson` });
+        const a = h("a", { href: url, download: filename });
         document.body.append(a);
         a.click();
         a.remove();
@@ -183,8 +191,8 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
         await ctx.log("log.imported", { source: file.name, count: accepted });
         ctx.events = await readAll(store);
         ctx.state = deriveState(ctx.events, content);
-        alert(t.imported(accepted, duplicates));
         show(home);
+        main.prepend(h("p", { class: "feedback ok" }, t.imported(accepted, duplicates))); // alert() is refused in sandboxed frames
       },
     });
     return h("span", {}, input, h("button", { onclick: () => input.click() }, t.importLog));

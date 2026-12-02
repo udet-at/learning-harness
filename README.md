@@ -60,3 +60,12 @@ The runtime is plain ES modules without dependencies; `dev.html` loads them dire
 ```
 cd runtime && npm test
 ```
+
+The tests above need nothing but Node. The learning chat and AI grading also have tests against a real language model; they need an LLM API (any OpenAI-compatible endpoint) and are skipped without one:
+
+```
+cd runtime
+LLM_ENDPOINT=https://api.anthropic.com/v1 LLM_MODEL=<model> LLM_API_KEY=<key> npm run test:llm
+```
+
+Use a key with a spending limit and never commit it.
