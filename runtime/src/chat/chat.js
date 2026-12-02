@@ -6,6 +6,7 @@ import { buildInstruction, buildContext } from "./prompt.js";
 import { createClaudeChatAdapter } from "./adapter-claude.js";
 import { createServerChatAdapter } from "./adapter-server.js";
 import { createOpenAIAdapter } from "./adapter-openai.js";
+import { createBrowserAdapter } from "./adapter-anthropic.js";
 
 const SETTINGS_KEY = "learning-harness:llm";
 const HISTORY_TURNS = 12;
@@ -35,7 +36,7 @@ export async function selectChatAdapter({ course, store, serverUrl, token, setti
     if (claude) return claude;
   }
   if (store?.kind === "server" && token && serverUrl) return createServerChatAdapter({ baseUrl: serverUrl, token, course });
-  if (settings?.endpoint && settings?.model) return createOpenAIAdapter(settings);
+  if (settings?.endpoint && settings?.model) return browserAdapter(settings);
   return null;
 }
 
@@ -83,4 +84,9 @@ export function createChat(ctx, adapter) {
       return adapter.assess({ item, answer, rubric, language: ctx.content.course.language });
     },
   };
+}
+
+// Browser endpoint: Anthropic's native API when the endpoint is api.anthropic.com, otherwise OpenAI-compatible.
+export function browserAdapter(settings) {
+  return createBrowserAdapter(settings, createOpenAIAdapter);
 }

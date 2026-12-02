@@ -22,7 +22,7 @@ Status: early prototype. The specification lives in the harness design document;
 | `scripts/build.py` | Bundles runtime, styles and content into one offline HTML file | done |
 | `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
-| `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), an OpenAI-compatible endpoint with remote MCP servers, and the own server; AI grading of explanations | done, tested with mocks; the Claude adapter is still to verify in a published artifact |
+| `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), a browser endpoint (OpenAI-compatible or the native Anthropic API) with remote MCP servers, and the own server; AI grading of explanations | done; browser mode tested against a real model, the Claude adapter is still to verify in a published artifact |
 | Simulation and concept-map blocks, code sandbox, simulated learners, skill | | next |
 
 ## Principles
@@ -68,4 +68,12 @@ cd runtime
 LLM_ENDPOINT=https://api.anthropic.com/v1 LLM_MODEL=<model> LLM_API_KEY=<key> npm run test:llm
 ```
 
+A second check drives the learning chat in a headless phone browser (needs Playwright with Chromium and a build in `dist/`):
+
+```
+LLM_ENDPOINT=... LLM_MODEL=... LLM_API_KEY=... node test-llm/browser-chat.mjs
+```
+
 Use a key with a spending limit and never commit it.
+
+In the browser, Anthropic's OpenAI-compatible endpoint is refused by CORS; with `https://api.anthropic.com/v1` as endpoint the runtime therefore talks to the native Messages API, which allows direct browser access.

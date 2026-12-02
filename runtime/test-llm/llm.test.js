@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createOpenAIAdapter } from "../src/chat/adapter-openai.js";
+import { browserAdapter } from "../src/chat/chat.js";
 import { courseTools } from "../src/chat/course-tools.js";
 import { buildInstruction } from "../src/chat/prompt.js";
 import { deriveState } from "../src/state.js";
@@ -12,7 +12,8 @@ import { deriveState } from "../src/state.js";
 const { LLM_ENDPOINT, LLM_MODEL, LLM_API_KEY } = process.env;
 const skip = !(LLM_ENDPOINT && LLM_MODEL) && "set LLM_ENDPOINT, LLM_MODEL and LLM_API_KEY to run";
 const content = JSON.parse(readFileSync(new URL("../../examples/harness-test/content.json", import.meta.url), "utf8"));
-const adapter = () => createOpenAIAdapter({ endpoint: LLM_ENDPOINT, model: LLM_MODEL, apiKey: LLM_API_KEY });
+// api.anthropic.com uses the native Messages adapter, every other endpoint the OpenAI-compatible one.
+const adapter = () => browserAdapter({ endpoint: LLM_ENDPOINT, model: LLM_MODEL, apiKey: LLM_API_KEY });
 const ctx = { content, events: [], state: deriveState([], content), settings: { dual: true } };
 const instruction = buildInstruction({ language: "de", bridgeLanguage: "en", dual: true });
 

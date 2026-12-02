@@ -10,8 +10,7 @@ import { deriveState, BRIDGE_PREFIX } from "../state.js";
 import { selectItem } from "../select-item.js";
 import { readAll, exportLog, importLog } from "../storage/store.js";
 import { ulid } from "../ulid.js";
-import { createChat, saveLlmSettings, loadLlmSettings } from "../chat/chat.js";
-import { createOpenAIAdapter } from "../chat/adapter-openai.js";
+import { createChat, saveLlmSettings, loadLlmSettings, browserAdapter } from "../chat/chat.js";
 import { openChatPanel, llmSettingsForm } from "./chat-view.js";
 
 const DAY = 86400000;
@@ -202,12 +201,12 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     return llmSettingsForm(ctx, {
       settings: loadLlmSettings(),
       onSkip,
-      test: (settings) => createOpenAIAdapter(settings).test(),
+      test: (settings) => browserAdapter(settings).test(),
       onSave: (settings) => {
         if (!settings.endpoint || !settings.model) return;
         saveLlmSettings(settings);
         kvSet(key("llm-asked"), "1");
-        ctx.llm = createChat(ctx, createOpenAIAdapter(settings));
+        ctx.llm = createChat(ctx, browserAdapter(settings));
         nav();
         show(home);
       },
