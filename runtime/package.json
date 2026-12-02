@@ -1,0 +1,10 @@
+{
+  "name": "learning-harness-runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runtime for interactive learning artifacts. No runtime dependencies.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

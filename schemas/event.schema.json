@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/udet-at/learning-harness/schemas/event.schema.json",
+  "title": "Learning log event",
+  "description": "One immutable entry of a learner's log. Learning state is always derived from the sequence of events, never stored.",
+  "type": "object",
+  "required": ["v", "id", "time", "course", "type", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "v": { "const": 1 },
+    "id": {
+      "description": "ULID: globally unique, sortable by creation time.",
+      "type": "string",
+      "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+    },
+    "time": { "type": "string", "format": "date-time" },
+    "course": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "courseVersion": { "type": "string" },
+    "device": { "type": "string" },
+    "session": { "type": "string" },
+    "type": {
+      "description": "Known types are listed in $defs.knownTypes. Unknown types are valid and ignored when deriving state.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+    },
+    "data": { "type": "object" }
+  },
+  "$defs": {
+    "knownTypes": {
+      "enum": [
+        "session.started",
+        "session.ended",
+        "block.opened",
+        "chapter.completed",
+        "item.answered",
+        "explanation.self_assessed",
+        "practice.step",
+        "practice.completed",
+        "concept.reset",
+        "log.imported",
+        "chat.message"
+      ]
+    },
+    "confidence": { "enum": ["sure", "unsure", "guessed"] },
+    "grade": { "enum": ["again", "hard", "good", "easy"] }
+  }
+}
