@@ -22,7 +22,8 @@ Status: early prototype. The specification lives in the harness design document;
 | `scripts/build.py` | Bundles runtime, styles and content into one offline HTML file | done |
 | `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
-| Learning chat, simulation and concept-map blocks, code sandbox, skill | | next |
+| `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), an OpenAI-compatible endpoint with remote MCP servers, and the own server; AI grading of explanations | done, tested with mocks; the Claude adapter is still to verify in a published artifact |
+| Simulation and concept-map blocks, code sandbox, simulated learners, skill | | next |
 
 ## Principles
 
@@ -41,7 +42,9 @@ python3 scripts/validate.py examples/harness-test/content.json
 python3 scripts/build.py examples/harness-test/content.json      # -> dist/harness-test-0.1.0.html
 ```
 
-The result is a single HTML file without external requests. Open it directly, send it via a messenger, publish it as a Claude artifact or serve it from your own server.
+The result is a single HTML file without external requests.
+
+As a Claude artifact, declare the capabilities `{db: {}, user: {}, sample: {}}` (plus `mcp` with the connectors the chat may use) so progress is stored in the Claude database and the learning chat asks Claude. Open it directly, send it via a messenger, publish it as a Claude artifact or serve it from your own server.
 
 ## Development
 

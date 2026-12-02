@@ -10,6 +10,9 @@ import { deriveState, BRIDGE_PREFIX } from "../state.js";
 import { selectItem } from "../select-item.js";
 import { readAll, exportLog, importLog } from "../storage/store.js";
 import { ulid } from "../ulid.js";
+import { createChat, saveLlmSettings, loadLlmSettings } from "../chat/chat.js";
+import { createOpenAIAdapter } from "../chat/adapter-openai.js";
+import { openChatPanel, llmSettingsForm } from "./chat-view.js";
 
 const DAY = 86400000;
 const REVIEW_ROUND_MAX = 15;
@@ -36,7 +39,7 @@ export function isSafariLike(nav = globalThis.navigator) {
   return iOS || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|Android/.test(ua));
 }
 
-export async function startApp({ root, content, store, llm = null }) {
+export async function startApp({ root, content, store, chatAdapter = null }) {
   const course = content.course;
   const t = strings(course.language);
   document.documentElement.lang = course.language;
@@ -48,7 +51,7 @@ export async function startApp({ root, content, store, llm = null }) {
   settings.dual ??= Boolean(course.bridgeLanguage);
 
   const ctx = {
-    t, content, store, llm, settings, device, session: ulid(), events: await readAll(store), state: null, seenTerms: new Set(),
+    t, content, store, llm: null, settings, device, session: ulid(), events: await readAll(store), state: null, seenTerms: new Set(),
     async log(type, data) {
       const event = createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type, data });
       ctx.events.push(event);
@@ -61,6 +64,7 @@ export async function startApp({ root, content, store, llm = null }) {
     },
   };
   ctx.state = deriveState(ctx.events, content);
+  ctx.llm = chatAdapter ? createChat(ctx, chatAdapter) : null;
   await ctx.log("session.started", { environment: store.kind === "claude" ? "claude" : location.protocol === "file:" ? "file" : "web", adapter: store.kind });
   addEventListener("pagehide", () => store.append([createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type: "session.ended", data: {} })]));
 
@@ -101,6 +105,8 @@ export async function startApp({ root, content, store, llm = null }) {
   const nav = () =>
     clear(header).append(
       h("button", { class: "title", onclick: () => show(home) }, course.title),
+      h("span", { class: "spacer" }),
+      ctx.llm ? h("button", { class: "icon", "aria-label": t.chat, title: t.chat, onclick: () => openChatPanel(ctx) }, "💬") : null,
       h("button", { class: "icon", "aria-label": t.settings, title: t.settings, onclick: () => show(settingsScreen) }, "⚙"),
     );
   nav();
@@ -144,7 +150,11 @@ export async function startApp({ root, content, store, llm = null }) {
     const learned = ctx.events.some((e) => e.type === "item.answered" || e.type === "practice.completed");
     if (!safe && learned && Date.now() - lastExport > 7 * DAY) list.push(h("div", { class: "banner" }, t.exportReminder, " ", exportButton()));
     if (!safe && !learned) list.push(h("div", { class: "banner" }, t.importOffer, " ", importButton()));
-    if (!ctx.llm) list.push(h("p", { class: "muted small" }, t.noLlm));
+    if (!ctx.llm && !safe && !loadLlmSettings() && !kvGet(key("llm-asked"))) {
+      const box = h("div", { class: "banner" }, h("strong", {}, t.llmTitle), h("p", {}, t.llmIntro),
+        llmForm({ onSkip: () => { kvSet(key("llm-asked"), "1"); box.remove(); show(home); } }));
+      list.push(box);
+    } else if (!ctx.llm) list.push(h("p", { class: "muted small" }, t.noLlm));
     return list;
   }
 
@@ -178,6 +188,22 @@ export async function startApp({ root, content, store, llm = null }) {
       },
     });
     return h("span", {}, input, h("button", { onclick: () => input.click() }, t.importLog));
+  }
+
+  function llmForm({ onSkip }) {
+    return llmSettingsForm(ctx, {
+      settings: loadLlmSettings(),
+      onSkip,
+      test: (settings) => createOpenAIAdapter(settings).test(),
+      onSave: (settings) => {
+        if (!settings.endpoint || !settings.model) return;
+        saveLlmSettings(settings);
+        kvSet(key("llm-asked"), "1");
+        ctx.llm = createChat(ctx, createOpenAIAdapter(settings));
+        nav();
+        show(home);
+      },
+    });
   }
 
   // Bookmark, falling back to the nearest section that still exists after content changes.
@@ -352,7 +378,9 @@ export async function startApp({ root, content, store, llm = null }) {
       const box = h("input", { type: "checkbox", checked: settings.dual, onchange: () => { settings.dual = box.checked; ctx.saveSettings(); } });
       el.append(h("h2", {}, t.bridge), h("label", { class: "criterion" }, box, " ", t.dualMode));
     }
-    if (!ctx.llm) el.append(h("p", { class: "muted small" }, t.noLlm));
+    el.append(h("h2", {}, t.chat));
+    if (ctx.llm && ctx.llm.adapter.kind !== "browser") el.append(h("p", {}, t.llmActive(ctx.llm.adapter.label)));
+    else el.append(ctx.llm ? h("p", {}, t.llmActive(ctx.llm.adapter.label)) : h("p", { class: "muted small" }, t.noLlm), llmForm({}));
     el.append(h("p", { class: "muted small" }, `${course.id} ${course.version}`));
     return el;
   }

@@ -35,7 +35,7 @@ The server never computes learning state (scheduling, progress). The browser der
   "data": {}
 }
 ```
-Known types: session.started, session.ended, block.opened, chapter.completed, item.answered, explanation.self_assessed, practice.step, practice.completed, concept.reset, log.imported, chat.message. Validate the envelope strictly, but accept unknown types and treat `data` as opaque JSON.
+Known types: session.started, session.ended, block.opened, chapter.completed, item.answered, explanation.self_assessed, practice.step, practice.completed, concept.reset, log.imported, chat.message, event.voided. Validate the envelope strictly, but accept unknown types and treat `data` as opaque JSON.
 
 ## Persistence API (bearer token required under /api/v1)
 - `GET /c/{course}`: serve artifact.html (no auth; the token lives in the fragment).
@@ -56,8 +56,13 @@ Rules:
 
 ## Chat and assessment API
 - `GET /api/v1/chat/tools` -> `{tools}`: the external tools the server offers.
-- `POST /api/v1/courses/{course}/chat`, body `{instruction, context, history, openItem}` -> Server-Sent Events: `text` (incremental), `tool` (name, arguments, short result summary), `done`, `error`.
-- `POST /api/v1/courses/{course}/assess`, body `{item, answer, rubric}` -> `{criteriaMet, feedback, grade}`: grades a free-text explanation per rubric criterion, judging the mechanism, not the terminology.
+- `POST /api/v1/courses/{course}/chat`, body `{instruction, context, history, openItem}` -> Server-Sent Events, each `event: <name>` plus one JSON `data:` line:
+  - `text` `{"delta": "..."}`: the next piece of the answer
+  - `tool` `{"name": "...", "input": {...}, "summary": "..."}`: a tool call the server ran
+  - `done` `{"model": "...", "text": "..."}`: end; `text` (optional) is the complete answer
+  - `error` `{"message": "..."}`
+  `instruction` is the teaching role and `context` the current section, concepts and learner state, both built by the runtime (runtime/src/chat/prompt.js). Put them into the system message as `instruction + "\n\nContext (JSON):\n" + JSON.stringify(context)`. `history` is a list of `{role, content}`.
+- `POST /api/v1/courses/{course}/assess`, body `{item: <item id>, answer, rubric: [{id, text}]}`; look the item up in content.json for prompt and model answer -> `{criteriaMet, feedback, grade}`: grades a free-text explanation per rubric criterion, judging the mechanism, not the terminology.
 
 Behaviour:
 - The browser builds `instruction` (tutor role) and `context` (current section, concepts, learner state). The server forwards them; it does not rewrite them.

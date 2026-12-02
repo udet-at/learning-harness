@@ -1,6 +1,7 @@
 // Entry point. The built artifact embeds the content package as <script type="application/json" id="learning-content">;
 // during development it is fetched from ?content=<url>.
-import { selectStore } from "./storage/select.js";
+import { selectStore, takeTokenFromLocation } from "./storage/select.js";
+import { selectChatAdapter } from "./chat/chat.js";
 import { startApp } from "./ui/app.js";
 
 async function loadContent() {
@@ -18,7 +19,8 @@ export async function main(root = document.getElementById("app")) {
     const content = await loadContent();
     const serverUrl = location.protocol.startsWith("http") ? location.origin : null;
     const store = await selectStore({ course: content.course.id, serverUrl });
-    return await startApp({ root, content, store });
+    const chatAdapter = await selectChatAdapter({ course: content.course.id, store, serverUrl, token: takeTokenFromLocation() }).catch(() => null);
+    return await startApp({ root, content, store, chatAdapter });
   } catch (error) {
     root.textContent = `Error: ${error.message}`;
     console.error(error);

@@ -23,6 +23,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
   const { t } = ctx;
   const root = h("section", { class: "item" });
   const started = Date.now();
+  ctx.openItem = item; // the learning chat gives only hints while this is open
   const header = h("div", { class: "item-prompt", html: renderMarkdown(item.prompt) });
   const body = h("div", { class: "item-body" });
   const footer = h("div", { class: "item-footer" });
@@ -35,6 +36,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
       result.pretest = true;
       delete result.grade;
     }
+    if (ctx.openItem === item) ctx.openItem = null;
     await ctx.log(type, result);
     footer.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     onDone?.(result);
@@ -176,7 +178,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
       let suggestion = null;
       if (ctx.llm?.assess && mode !== "pretest" && area.value.trim()) {
         suggestion = await ctx.llm.assess({ item, answer: area.value, rubric }).catch(() => null);
-        if (suggestion?.feedback) body.append(h("div", { class: "feedback" }, suggestion.feedback));
+        if (suggestion?.feedback) body.append(h("div", { class: "feedback" }, h("p", { class: "muted small" }, t.aiFeedback), suggestion.feedback));
       }
       const boxes = rubric.map((r) => {
         const box = h("input", { type: "checkbox", checked: suggestion?.criteriaMet?.includes(r.id) ?? false });
