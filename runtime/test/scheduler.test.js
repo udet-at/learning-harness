@@ -98,3 +98,13 @@ test("bridge answers run on their own track", () => {
   assert.ok(state.units.has("bridge:c1"));
   assert.ok(!state.units.has("c1"));
 });
+
+test("many answers in one lesson never stack up stability; growth needs spacing", () => {
+  let card = null;
+  for (const [i, g] of ["easy", "easy", "good", "easy", "good", "good"].entries()) card = review(card, g, T0 + i * 60000);
+  assert.ok(card.stability <= 15.7, `same-day answers kept stability at most where it started (${card.stability})`);
+  let failed = review(card, "again", T0 + 10 * 60000);
+  assert.ok(failed.stability < card.stability, "a failure the same day still lowers it");
+  const later = review(card, "good", T0 + 10 * DAY);
+  assert.ok(later.stability > card.stability, "a spaced review grows it");
+});

@@ -256,6 +256,9 @@ function analyse(report, events) {
   const reviews = events.filter((e) => e.type === "item.answered" && !e.data.pretest && Date.parse(e.time) >= START + DAY);
   const state = deriveState(events, content, START + (DAYS + 1) * DAY);
   report.reviewItems = reviews.length;
+  // Right after the first lesson nothing may look "solid for weeks": one sitting is not spaced practice.
+  const dayZero = deriveState(events.filter((e) => Date.parse(e.time) < START + DAY), content, START + DAY - 1);
+  report.dayZeroMax = Math.max(0, ...[...dayZero.units.values()].map((u) => u.card?.stability ?? 0));
   report.reviewDays = report.days.filter((d) => d.due).length;
   report.maxPerDay = Math.max(0, ...report.days.map((d) => d.due ?? 0));
   report.accuracy = reviews.length ? Math.round((100 * reviews.filter((e) => e.data.correct).length) / reviews.length) : null;
@@ -285,6 +288,7 @@ for (const [name, persona] of Object.entries(PERSONAS)) {
   check(name, "no dead ends", r.deadEnds.length === 0, JSON.stringify(r.deadEnds[0] ?? ""));
   check(name, "all chapters completed", r.chapters === content.chapters.length, `${r.chapters}/${content.chapters.length}`);
   check(name, "every concept and skill scheduled", Object.values(r.units).every((u) => u.introduced) && Object.keys(r.units).length >= content.concepts.length, JSON.stringify(Object.keys(r.units)));
+  check(name, "after the first lesson no stability above 4 days", r.dayZeroMax <= 4, `max ${Math.round(r.dayZeroMax * 10) / 10}`);
   check(name, "review rounds stay short (at most 15 per day)", r.maxPerDay <= 15, `max ${r.maxPerDay}`);
 }
 await browser.close();

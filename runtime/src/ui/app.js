@@ -243,6 +243,14 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     return id;
   }
 
+  // Calendar days until a time: 0 or less is due now, 0.5 later today, 1 tomorrow, n in n days.
+  function calendarDays(time, now) {
+    if (time <= now) return 0;
+    const day = (t) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+    const n = Math.round((day(time) - day(now)) / DAY);
+    return n === 0 ? 0.5 : n;
+  }
+
   function introduced(id) {
     return Boolean(ctx.state.units.get(id)?.introduced);
   }
@@ -382,7 +390,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       return h("li", { class: "concept-state" },
         h("div", {}, title),
         u?.introduced
-          ? h("div", { class: "muted small" }, `${t.stability}: ${t.days(u.card.stability)} · ${t.nextDue}: ${t.dueIn((u.due - now) / DAY)}`)
+          ? h("div", { class: "muted small" }, `${t.stability}: ${t.days(u.card.stability)} · ${t.nextDue}: ${t.dueIn(calendarDays(u.due, now))}`)
           : h("div", { class: "muted small" }, t.notYet),
         misconceptions.map((m) => h("div", { class: "small warn-text" }, `${t.recurring}: ${m}`)));
     });

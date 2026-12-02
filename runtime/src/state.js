@@ -44,7 +44,9 @@ export function deriveState(events, content, now = Date.now()) {
       if (!resolved) continue;
       const id = bridge ? BRIDGE_PREFIX + resolved : resolved;
       const u = unit(id);
-      u.card = review(u.card, data.grade, time);
+      // The very first answer comes right after the explanation, so "easy" says little about memory yet:
+      // it starts like "good" (about 3 days instead of about 16).
+      u.card = review(u.card, !u.card && data.grade === "easy" ? "good" : data.grade, time);
       // Introduced (and thus scheduled) once a prediction or transfer was right, a skill was mastered,
       // or its chapter was completed. Later answers keep it introduced.
       if ((data.correct && (INTRODUCING_TYPES.has(data.taskType) || bridge)) || data.mastered) u.introduced = true;

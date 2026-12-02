@@ -236,9 +236,11 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
       const diagnosis = ok ? null : (item.diagnoses ?? []).find((d) => evaluateCheck(d.when, state));
       if (!ok && !firstMisconception) firstMisconception = diagnosis?.misconception ?? null;
       clear(footer);
-      const text = ok ? item.feedback?.correct : diagnosis?.feedback ?? item.feedback?.wrong;
+      const retry = !ok && attempts === 1 && mode !== "pretest" && confidence !== "sure";
+      // The general "wrong" text explains the solution; it is shown once, with the solution, not twice.
+      const text = ok ? item.feedback?.correct : diagnosis?.feedback ?? (retry || !item.solution ? item.feedback?.wrong : null);
       footer.append(feedbackBox(ok, text ? h("span", { html: renderMarkdown(text) }) : ""));
-      if (!ok && attempts === 1 && mode !== "pretest" && confidence !== "sure") {
+      if (retry) {
         if (item.hints?.[0]) footer.append(h("p", { class: "hint" }, `${t.hint}: `, item.hints[0]));
         footer.append(h("button", { class: "primary", onclick: () => { clear(footer).append(checkButton); } }, t.tryAgain));
         return;
@@ -247,6 +249,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
       if (!ok && item.solution) {
         sim.instance.setState(item.solution);
         footer.append(h("div", { class: "feedback reveal" }, h("p", {}, t.simSolution), item.feedback?.wrong ? h("div", { html: renderMarkdown(item.feedback.wrong) }) : ""));
+        // (the box above holds the diagnosis, if any; the explanation of the solution comes only here)
       }
       const answer = Object.fromEntries(sim.module.variables(item.simulation.params).map((v) => [v.key, state[v.key]]));
       const data = { answer, correct: ok, firstTry: ok && attempts === 1, attempts, hintsUsed: attempts > 1 && item.hints?.[0] ? 1 : 0, confidence, misconception: firstMisconception ?? undefined };

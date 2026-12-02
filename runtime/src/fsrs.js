@@ -60,7 +60,9 @@ export function review(card, grade, now, { weights = DEFAULT_WEIGHTS, desiredRet
   } else {
     const elapsed = (now - card.lastReview) / DAY;
     if (elapsed < 1) {
-      stability = shortTermStability(w, card.stability, g);
+      // Same day: a lesson asks several items on one concept in a row. Those answers may lower stability
+      // (a failure right after learning is real information) but never raise it: growth needs spacing.
+      stability = Math.min(card.stability, shortTermStability(w, card.stability, g));
     } else {
       const r = retrievability(elapsed, card.stability);
       stability = g === 1 ? forgetStability(w, card.difficulty, card.stability, r) : recallStability(w, card.difficulty, card.stability, r, g);
