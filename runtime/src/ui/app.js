@@ -68,12 +68,17 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
   await ctx.log("session.started", { environment: store.kind === "claude" ? "claude" : location.protocol === "file:" ? "file" : "web", adapter: store.kind });
   addEventListener("pagehide", () => store.append([createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type: "session.ended", data: {} })]));
 
+  // App frame: header and bottom bar stand still, only the content scrolls (with the chat below it,
+  // or, docked on wide screens, in its own scrolling sidebar).
   const header = h("header", { class: "top" });
-  const main = h("main");
-  // One bottom bar for all navigation: "back" on the left, the single "next" on the right.
+  const page = h("div", { class: "page" });
+  const main = h("main", { class: "scroller" }, page);
+  const side = h("aside", { class: "chat-side" });
   const backBtn = h("button", { class: "nav-back" }, t.back);
   const nextBtn = h("button", { class: "primary nav-next" }, t.next);
-  const bar = h("nav", { class: "bottom", hidden: true }, backBtn, nextBtn);
+  const overviewBtn = h("button", { class: "nav-overview", "aria-expanded": "false" }, `☰ ${t.overviewShort}`);
+  const panel = h("div", { class: "overview-panel", hidden: true });
+  const bar = h("nav", { class: "bottom" }, panel, backBtn, overviewBtn, nextBtn);
   let onBack = null;
   let onNext = null;
   backBtn.addEventListener("click", () => onBack?.());
@@ -82,13 +87,23 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     nextBtn.disabled = true; // no double steps
     onNext();
   });
+  const closePanel = () => {
+    panel.hidden = true;
+    overviewBtn.setAttribute("aria-expanded", "false");
+  };
+  overviewBtn.addEventListener("click", () => {
+    if (!panel.hidden) return closePanel();
+    clear(panel).append(overviewPanel());
+    panel.hidden = false;
+    overviewBtn.setAttribute("aria-expanded", "true");
+  });
+  main.addEventListener("pointerdown", closePanel);
   ctx.nav = {
     set({ back = null, next = null, label = t.next, enabled = false } = {}) {
       onBack = back;
       onNext = next;
-      bar.hidden = !back && !next;
-      backBtn.hidden = !back;
-      nextBtn.hidden = !next;
+      backBtn.style.visibility = back ? "visible" : "hidden";
+      nextBtn.style.visibility = next ? "visible" : "hidden";
       nextBtn.textContent = label;
       nextBtn.disabled = !enabled;
     },
@@ -96,20 +111,61 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       nextBtn.disabled = false;
     },
   };
-  clear(root).append(header, main, bar);
+  ctx.scrollTop = () => (main.scrollTop = 0);
+  root.classList.add("shell");
+  clear(root).append(header, main, side, bar);
+  // The chat lives below the content, or in the sidebar when docked on a wide screen.
+  const wide = typeof matchMedia === "function" ? matchMedia("(min-width: 64rem)") : null;
+  const placeChat = () => {
+    if (!ctx.chatEl) return;
+    const docked = document.body.classList.contains("chat-docked") && wide?.matches;
+    root.classList.toggle("docked", Boolean(docked));
+    (docked ? side : page).append(ctx.chatEl);
+  };
+  ctx.placeChat = placeChat;
+  wide?.addEventListener?.("change", placeChat);
   // The page decides which chat conversation is shown.
-  const setPage = (page) => {
-    ctx.page = page;
+  const setPage = (key) => {
+    ctx.page = key;
     ctx.chatEl?.refresh();
   };
   const show = (screen, ...args) => {
+    closePanel();
     ctx.nav.set();
     setPage(screen.name);
     ctx.currentSection = null; // chapter screens set it per block
-    clear(main).append(screen(...args));
-    if (ctx.llm) main.append(chatSection(ctx)); // the chat sits below every screen
-    scrollTo?.(0, 0);
+    clear(page).append(screen(...args));
+    if (ctx.llm) {
+      chatSection(ctx);
+      placeChat();
+    } else root.classList.remove("docked");
+    ctx.scrollTop();
   };
+
+  // Overview, opened upwards from the bottom bar: jump to any section already worked through.
+  function overviewPanel() {
+    const visited = new Set(ctx.events.filter((e) => e.type === "block.opened").map((e) => `${e.data.chapter}/${e.data.block}`));
+    const here = ctx.currentSection ? `${ctx.currentSection.chapter}/${ctx.currentSection.block}` : null;
+    const firstOpen = content.chapters.find((c) => !ctx.state.completedChapters.has(c.id));
+    const link = (text, onclick, extra = "") => h("button", { class: `ov-link ${extra}`, onclick }, text);
+    const list = h("div", { class: "ov-list" });
+    list.append(link(`⌂ ${t.home}`, () => show(home)));
+    const due = dueUnits();
+    if (due.length) list.append(link(`↻ ${t.review(due.length)}`, () => show(reviewScreen)));
+    for (const chapter of content.chapters) {
+      const done = ctx.state.completedChapters.has(chapter.id);
+      const blocks = chapter.blocks.filter((b) => done || visited.has(`${chapter.id}/${b.id}`));
+      const startable = done || blocks.length || chapter === firstOpen;
+      list.append(h("p", { class: `ov-chapter${startable ? "" : " locked"}` }, chapter.title, done ? h("span", { class: "badge" }, " ✓") : null));
+      if (!blocks.length && chapter === firstOpen) list.append(link(t.start, () => show(chapterScreen, chapter), "ov-block"));
+      for (const b of blocks) {
+        const key = `${chapter.id}/${b.id}`;
+        list.append(link(b.title ?? t.blockTypes?.[b.type] ?? b.type, () => show(chapterScreen, chapter, b.id), `ov-block${key === here ? " current" : ""}`));
+      }
+    }
+    list.append(link(t.overview, () => show(overviewScreen)), link(`⚙ ${t.settings}`, () => show(settingsScreen)));
+    return list;
+  }
   const nav = () =>
     append(clear(header), [
       h("button", { class: "title", onclick: () => show(home) }, course.title),
@@ -273,7 +329,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       setPage(`item:${item.id}`);
       clear(slot).append(h("p", { class: "muted" }, intro), renderItem(ctx, item, { mode, onDone: (result) => { nav.set({ next: () => then(result), enabled: true }); } }));
       nav.set({ next: () => {}, enabled: false });
-      scrollTo?.(0, 0);
+      ctx.scrollTop();
     };
 
     const runPretest = (i = 0) => {
@@ -295,7 +351,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
         enabled: false,
       });
       clear(slot).append(renderBlock(ctx, block, chapter, { onDone: () => nav.enable() }));
-      scrollTo?.(0, 0);
+      ctx.scrollTop();
     };
 
     // Checkpoint: two to three items of different types per concept; a failed concept gets one more variant.
@@ -353,7 +409,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     const present = (...nodes) => {
       clear(slot).append(...nodes.filter(Boolean));
       nav.set({ next: step, enabled: false });
-      scrollTo?.(0, 0);
+      ctx.scrollTop();
     };
     const step = () => {
       const unitId = dueUnits().find((id) => !done.has(id));

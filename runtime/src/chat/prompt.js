@@ -10,6 +10,7 @@ export function buildInstruction({ language, bridgeLanguage, dual }) {
     "Explain function, cause and effect and how things connect. Ask back to find out what the learner thinks, and use examples from changing contexts.",
     "Technical terms are secondary: never make a term the point of an answer.",
     "Use the learner state in the context: address recurring misconceptions directly, and build on what is already solid.",
+    "Speak to the course's audience (context.course.audience): its age, prior knowledge and register decide your words and examples.",
     "Mark clearly when a statement goes beyond the course content. Back web results with their sources.",
     "Use the course tools to look things up beyond the current section, and read_history when a misunderstanding seems to have a history.",
     "If an exam item is open (openItem in the context), give only hints that help thinking. Never give the solution or say which option is right.",
@@ -42,7 +43,7 @@ export function buildContext(ctx, now = Date.now()) {
     .slice(-5)
     .map((e) => `${e.time.slice(0, 10)}: ${e.data.text.slice(0, 160)}`);
   return {
-    course: { title: content.course.title, goal: content.course.goal, language: content.course.language },
+    course: { title: content.course.title, goal: content.course.goal, language: content.course.language, audience: content.course.audience },
     section: block ? { id: `${chapter.id}/${block.id}`, title: [chapter.title, block.title].filter(Boolean).join(": "), text: blockText(block, content) } : null,
     concepts,
     openItem: ctx.openItem ? { prompt: ctx.openItem.prompt, taskType: ctx.openItem.taskType } : null,

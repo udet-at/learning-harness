@@ -66,7 +66,7 @@ Add unit tests for `derive` in `runtime/test/simulations.test.js`.
 Rendering correctly is not the same as being understandable. Before delivering, go through the built artifact screen by screen on a phone-sized viewport, as the target learner who has never seen the topic, and look at the screenshots yourself. For every screen ask:
 
 - Do I know **what I am expected to do** right now, and how (tap, drag, type, which button)?
-- Is every word and unit known at this point, or explained right here?
+- Is every word and unit known **to this audience** at this point, or explained right here? Would the examples matter to them?
 - Is any sentence long, nested or written in expert language? Rewrite it.
 - Does the example match everyday reality (a bottle opener lifts a crown cap, it does not pull a cork)?
 - Does the picture show what the text says, at the moment the text says it? Is anything cut off, overlapping or unreadable?
@@ -78,7 +78,7 @@ Then let simulated learners think aloud: for each item, play a learner who has j
 
 ## Workflow
 
-1. **Clarify** the goal, the learner's starting point, the language and whether a bridge language (dual mode) is wanted.
+1. **Ask for the target audience first, always**, before writing anything: who learns (age or role, e.g. pupils of 12, apprentices, interested adults, specialists), what they already know, and how to address them (du/Sie, casual/formal). Do not guess it from the topic; if the user gives no answer, propose one and let them confirm. Store it in `course.audience`; it decides sentence length, vocabulary, examples, how much maths, and the chat's tone. Then clarify the goal, the language and whether a bridge language (dual mode) is wanted.
 2. **Map the concepts.** Concepts with prerequisites, the misconceptions of each, skills (procedures that need practice, with a generator) and 5 or more everyday contexts.
 3. **Plan the pictures.** For every concept decide what the learner should *see* and what they should *try*. Pick or write the simulation modules now, before writing text.
 4. **Write the chapters.** Each chapter: short explanation with a figure, a simulation to explore, a walkthrough, comparison or scenario, a practice block for skills. Keep text short, let the picture carry it.

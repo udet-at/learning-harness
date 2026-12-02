@@ -70,6 +70,8 @@ def validate(content, path=None):
     dupes("concept/skill", list(concepts) + list(skills))
     misconceptions = {m["id"]: cid for cid, c in concepts.items() for m in c.get("misconceptions", [])}
     dual = bool(content["course"].get("bridgeLanguage"))
+    if not content["course"].get("audience"):
+        warnings.append("course has no audience: ask who learns (age or role, prior knowledge, register) and set course.audience")
 
     for cid, c in concepts.items():
         for p in c.get("prerequisites", []):

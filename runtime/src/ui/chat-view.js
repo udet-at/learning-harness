@@ -19,11 +19,13 @@ export function chatSection(ctx) {
     document.body.classList.toggle("chat-docked", on);
     dockBtn.textContent = on ? t.chatUndock : t.chatDock;
     try { localStorage.setItem(DOCK_KEY, on ? "1" : ""); } catch {}
+    ctx.placeChat?.();
   };
   dockBtn.addEventListener("click", () => setDocked(!document.body.classList.contains("chat-docked")));
   let docked = false;
   try { docked = localStorage.getItem(DOCK_KEY) === "1"; } catch {}
-  setDocked(docked);
+  document.body.classList.toggle("chat-docked", docked);
+  dockBtn.textContent = docked ? t.chatUndock : t.chatDock;
   const el = h("section", { class: "chat-inline", "aria-label": t.chat },
     h("div", { class: "chat-title" }, h("strong", {}, `💬 ${t.chat}`), " ", h("span", { class: "muted small" }, chat.adapter.label), dockBtn),
     log, exam, h("div", { class: "chat-input" }, input, sendBtn), status);
@@ -88,7 +90,7 @@ export function chatSection(ctx) {
     }
   });
   el.focusInput = () => {
-    el.scrollIntoView({ behavior: "smooth", block: "end" });
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
     input.focus({ preventScroll: true });
   };
   el.refresh = () => el_refresh();

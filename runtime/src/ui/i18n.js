@@ -1,9 +1,9 @@
 // Runtime UI strings. The course language picks the table; English is the fallback.
 const STRINGS = {
   de: {
-    home: "Übersicht", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", reread: "Nachlesen", replay: "↻ Animation nochmal", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
+    home: "Startseite", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", reread: "Nachlesen", replay: "↻ Animation nochmal", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
     continue: "Weiter", review: (n) => `Wiederholen: ${n} ${n === 1 ? "Frage" : "Fragen"}`, noReview: "Gerade ist nichts fällig.",
-    chapters: "Kapitel", chapterDone: "abgeschlossen", overview: "Lernstand",
+    chapters: "Kapitel", chapterDone: "abgeschlossen", overview: "Lernstand", overviewShort: "Übersicht",
     pretestIntro: "Bevor es losgeht: Was vermutest du? Raten ist ausdrücklich erwünscht, das zählt nicht.",
     checkpoint: "Kurzer Test", checkpointIntro: "Ein paar Fragen dazu, ob es sitzt.",
     chapterFinished: "Kapitel abgeschlossen. Die Fragen dazu kommen in den nächsten Tagen zum Wiederholen wieder.",
@@ -56,7 +56,7 @@ const STRINGS = {
   en: {
     home: "Overview", settings: "Settings", back: "Back", next: "Next", nextStep: "Next step", reread: "Read again", replay: "↻ Play again", simCheck: "Check", simSolution: "This works:", done: "Done", start: "Start",
     continue: "Continue reading", review: (n) => `Review: ${n} due`, noReview: "Nothing is due right now.",
-    chapters: "Chapters", chapterDone: "completed", overview: "Learning state",
+    chapters: "Chapters", chapterDone: "completed", overview: "Learning state", overviewShort: "Overview",
     pretestIntro: "Before you start: what do you expect? Guessing is welcome, it does not count.",
     checkpoint: "Checkpoint", checkpointIntro: "Now check whether it sticks.",
     chapterFinished: "Chapter completed. Its concepts will come back in your review schedule.",

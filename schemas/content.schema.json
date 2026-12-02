@@ -49,6 +49,29 @@
         "bridgeLanguage": {
           "description": "Dual mode: technical language taught alongside (e.g. en).",
           "type": "string"
+        },
+        "audience": {
+          "description": "Target audience, asked before generation: who learns (age or role), prior knowledge, and how they want to be addressed. Shapes wording, examples and the learning chat.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "description"
+          ],
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "age": {
+              "type": "string"
+            },
+            "priorKnowledge": {
+              "type": "string"
+            },
+            "register": {
+              "description": "e.g. du / Sie, casual / formal",
+              "type": "string"
+            }
+          }
         }
       }
     },
