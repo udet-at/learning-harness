@@ -39,7 +39,8 @@ export function renderPractice(ctx, skill, { mode = "learn", onDone }) {
     const task = newTask(run);
     const errorRules = [];
     const phaseLabel = { worked: t.worked, faded: t.faded, solve: t.solve }[task.phase];
-    const stepsEl = h("ol", { class: "steps" });
+    // data-seed and data-skill let simulated learners regenerate the problem (any generator).
+    const stepsEl = h("ol", { class: "steps", "data-seed": String(task.seed), "data-skill": skill.id });
     const footer = h("div", { class: "item-footer" });
     clear(slot).append(
       h("p", { class: "phase" }, `${t.practice}: ${skill.title} · ${phaseLabel}`),

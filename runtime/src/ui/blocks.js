@@ -132,13 +132,19 @@ export function annotateBridgeTerms(ctx, el, chapter) {
   const ids = new Set(chapter?.concepts ?? ctx.content.concepts.map((c) => c.id));
   const terms = ctx.content.concepts.filter((c) => ids.has(c.id)).flatMap((c) => c.bridge?.terms ?? []);
   if (!terms.length) return;
+  // Terms the text already gives in the bridge language, as "Gewichte (weights)", need no second label.
+  const plain = el.textContent.toLowerCase();
+  const inline = new Set(terms.filter((t) => plain.includes(`${t.local} (${t.bridge})`.toLowerCase())).map((t) => t.local));
+  for (const local of inline) ctx.seenTerms.add(local);
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(".term, button, textarea, pre, code")) nodes.push(walker.currentNode);
   for (const node of nodes) {
     for (const term of terms) {
+      if (inline.has(term.local)) continue;
       const at = node.nodeValue.toLowerCase().indexOf(term.local.toLowerCase());
       if (at < 0) continue;
+      if (/\p{L}/u.test(node.nodeValue[at + term.local.length] ?? "")) continue; // "Tensor" inside "Tensoren"
       const range = document.createRange();
       range.setStart(node, at);
       range.setEnd(node, at + term.local.length);
