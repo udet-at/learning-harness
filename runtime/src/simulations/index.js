@@ -13,8 +13,14 @@
 // learners can evaluate checks without a browser.
 import lever from "./lever.js";
 import wrench from "./wrench.js";
+import matrix2d from "./matrix2d.js";
+import vectorSpace from "./vector-space.js";
+import softmax from "./softmax.js";
+import residualStream from "./residual-stream.js";
+import attention from "./attention.js";
+import gradientDescent from "./gradient-descent.js";
 
-export const SIMULATIONS = new Map([lever, wrench].map((m) => [m.id, m]));
+export const SIMULATIONS = new Map([lever, wrench, matrix2d, vectorSpace, softmax, residualStream, attention, gradientDescent].map((m) => [m.id, m]));
 
 export function getSimulation(id) {
   return SIMULATIONS.get(id) ?? null;
