@@ -56,7 +56,7 @@ test("the hint ladder ends with the solved step", () => {
   nextHint(task);
   const last = nextHint(task);
   assert.ok(last.last);
-  assert.match(last.text, /^M = /);
+  assert.match(last.text, /^\d+ N · \d+ m = /);
 });
 
 test("a meaning question follows a linked misconception, at most once per five problems", () => {

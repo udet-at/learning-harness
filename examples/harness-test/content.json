@@ -197,7 +197,7 @@
      "id": "k1-erklaerung",
      "type": "explanation",
      "title": "Kraft allein reicht nicht",
-     "text": "Versuch, eine Tür ganz nah an den Scharnieren aufzudrücken. Es geht schwer, obwohl du genauso fest drückst wie sonst an der Klinke.\n\nDie Drehwirkung einer Kraft hängt von zwei Dingen ab: **wie stark** du drückst und **wie weit weg** von der Drehachse. Das Produkt aus beidem heißt Drehmoment.\n\n- doppelte Kraft, doppelte Drehwirkung\n- doppelter Abstand, ebenfalls doppelte Drehwirkung",
+     "text": "Versuch einmal, eine Tür ganz nah an den Scharnieren aufzudrücken. Es geht schwer, obwohl du genauso fest drückst wie sonst an der Klinke.\n\nWie stark eine Kraft etwas dreht, hängt von zwei Dingen ab: **wie fest** du drückst und **wie weit** du vom Drehpunkt entfernt bist. Beides miteinander malgenommen ergibt das **Drehmoment**.\n\n- doppelt so fest: doppelt so viel Drehwirkung\n- doppelt so weit weg: ebenfalls doppelt so viel Drehwirkung\n\nKräfte misst man in Newton (N). 1 N ist ungefähr das Gewicht einer Tafel Schokolade. Abstände in Meter (m), Drehmomente daher in Newtonmeter (N·m).",
      "figure": {
       "module": "wrench",
       "params": {
@@ -234,7 +234,7 @@
      "id": "k1-wippe",
      "type": "simulation",
      "title": "Probier die Wippe aus",
-     "text": "Zieh die Gewichte oder nutze die Knöpfe. Achte darauf, wie schnell die Wippe kippt, wenn der Unterschied klein oder groß ist.",
+     "text": "Links ist alles fest eingestellt. Rechts kannst du Gewicht und Abstand mit − und + ändern oder das Gewicht mit dem Finger verschieben. Achte darauf: Bei einem kleinen Unterschied kippt die Wippe langsam, bei einem großen schnell. Die Balken unter der Wippe zeigen, wie stark jede Seite dreht.",
      "module": "lever",
      "params": {
       "maxArm": 4,
@@ -277,19 +277,54 @@
        "fast 0",
        "fast keine"
       ]
-     ]
+     ],
+     "text": "Du drückst jedes Mal gleich fest. Nur der Abstand zu den Scharnieren ändert sich."
     },
     {
      "id": "k1-richtung",
      "type": "explanation",
      "title": "Welcher Abstand zählt",
-     "text": "Ziehst du schräg an einem Schraubenschlüssel, wirkt er kürzer, als er ist. Es zählt nicht die Länge des Griffs, sondern der **senkrechte** Abstand von der Drehachse zur Linie, entlang der die Kraft wirkt, ihrer Wirkungslinie. Dieser Abstand heißt Hebelarm.\n\nZiehst du genau in Richtung der Achse, ist der Hebelarm null, und nichts dreht sich."
+     "text": "Auch die **Richtung** zählt. Ziehst du schräg am Schraubenschlüssel, dreht er schwächer, obwohl du an derselben Stelle ziehst.\n\nWirksam ist nur der Abstand zwischen der Mutter und der Linie, entlang der du ziehst. In der Abbildung ist er blau. Diesen Abstand nennt man **Hebelarm**. Ziehst du quer zum Griff, ist er so lang wie der Griff. Je schräger du ziehst, desto kürzer wird er. Ziehst du genau auf die Mutter zu, ist er null, und nichts dreht sich.",
+     "figure": {
+      "module": "wrench",
+      "params": {
+       "required": 12,
+       "force": 40,
+       "grip": 0.3,
+       "fixed": [
+        "force",
+        "grip"
+       ],
+       "showLeverArm": true
+      },
+      "sequence": [
+       {
+        "turned": true
+       },
+       {
+        "turned": false,
+        "pull": 45
+       },
+       {
+        "turned": true
+       },
+       {
+        "turned": false,
+        "pull": 75
+       },
+       {
+        "turned": true
+       }
+      ],
+      "interval": 1900,
+      "caption": "Gleiche Kraft, gleiche Stelle: je schräger der Zug, desto kürzer der Hebelarm (blau). Bei 45° reicht es schon nicht mehr."
+     }
     },
     {
      "id": "k1-szenario",
      "type": "scenario",
      "title": "Festgerostete Mutter",
-     "text": "Eine Mutter sitzt fest. Du hast einen kurzen Schlüssel, ein Stück Rohr und wenig Platz nach oben.",
+     "text": "Eine Mutter am Fahrrad sitzt fest. Du hast einen kurzen Schraubenschlüssel und ein Stück Rohr, das über den Griff passt.",
      "items": [
       "k1-szenario-rohr"
      ]
@@ -311,7 +346,7 @@
      "id": "k2-gleichgewicht",
      "type": "explanation",
      "title": "Wann ein Hebel ruht",
-     "text": "Auf einer Wippe sitzt ein Kind mit 30 kg zwei Meter von der Mitte entfernt. Ein Erwachsener mit 60 kg kann es ausgleichen, wenn er nur einen Meter von der Mitte sitzt.\n\nEntscheidend sind nicht gleiche Kräfte, sondern gleiche Drehmomente: 30 · 2 = 60 · 1. Ist eine Seite größer, kippt der Hebel zu ihr.",
+     "text": "Auf einer Wippe sitzt ein Kind mit 30 kg, zwei Meter von der Mitte entfernt. Ein Erwachsener mit 60 kg kann es ausgleichen, wenn er sich nur einen Meter von der Mitte entfernt hinsetzt.\n\nGleich sein müssen also nicht die Kräfte, sondern die Drehmomente: 30 · 2 = 60 · 1. Ist eine Seite größer, kippt die Wippe zu dieser Seite.",
      "figure": {
       "module": "lever",
       "params": {
@@ -341,7 +376,7 @@
        }
       ],
       "interval": 1900,
-      "caption": "Kind (300 N) bei 2 m, Erwachsener (600 N) rückt von 3 m auf 1 m."
+      "caption": "Das Kind wiegt etwa 300 N, der Erwachsene etwa 600 N. Er rückt von 3 m auf 1 m an die Mitte heran."
      }
     },
     {
@@ -350,22 +385,22 @@
      "title": "Schritt für Schritt: eine Wippe ausgleichen",
      "steps": [
       {
-       "title": "Drehmoment links",
-       "text": "Kraft mal Hebelarm auf der bekannten Seite: 200 N · 1,5 m = 300 N·m.",
+       "title": "Drehmoment links ausrechnen",
+       "text": "Kraft mal Abstand: 200 N · 1,5 m = 300 N·m.",
        "state": {
         "highlight": "left"
        }
       },
       {
-       "title": "Bedingung",
-       "text": "Im Gleichgewicht muss rechts ebenfalls 300 N·m wirken.",
+       "title": "Was rechts nötig ist",
+       "text": "Damit nichts kippt, muss rechts genauso viel drehen: ebenfalls 300 N·m.",
        "state": {
         "highlight": "both"
        }
       },
       {
-       "title": "Auflösen",
-       "text": "Rechts sitzt man 2 m von der Mitte: Kraft = 300 N·m / 2 m = 150 N.",
+       "title": "Nach der Kraft umstellen",
+       "text": "Rechts ist der Abstand 2 m. Also: Kraft = 300 N·m : 2 m = 150 N. Die Person muss 150 N wiegen.",
        "state": {
         "rightForce": 150,
         "highlight": "right"
@@ -388,7 +423,8 @@
         "arm": 2
        }
       }
-     }
+     },
+     "text": "Links sitzt jemand, der 200 N wiegt, 1,5 m von der Mitte. Rechts setzt sich jemand 2 m von der Mitte hin. Wie viel muss diese Person wiegen, damit die Wippe ruht?"
     },
     {
      "id": "k2-uebung",
@@ -399,7 +435,7 @@
      "id": "k2-preis",
      "type": "explanation",
      "title": "Kraft gegen Weg",
-     "text": "Mit einer Schubkarre hebst du eine schwere Last mit wenig Kraft. Dafür musst du die Griffe ein ganzes Stück weiter anheben, als die Last nach oben geht.\n\nDas ist die goldene Regel der Mechanik: Was du an Kraft sparst, legst du an Weg drauf. Kraft mal Weg, die Arbeit, bleibt gleich. Kraftersparnis gibt es nie umsonst.",
+     "text": "Mit einer Schubkarre hebst du eine schwere Last mit wenig Kraft. Dafür musst du die Griffe ein ganzes Stück höher heben, als die Last nach oben geht.\n\nDas ist die **goldene Regel der Mechanik**: Was du an Kraft sparst, zahlst du mit Weg. Kraft mal Weg bleibt gleich. Diese Größe heißt Arbeit. Kraft geschenkt bekommt man nie.",
      "figure": {
       "module": "wrench",
       "params": {
@@ -430,7 +466,7 @@
      "id": "k2-schluessel",
      "type": "simulation",
      "title": "Selbst lösen",
-     "text": "Die Mutter braucht 12 N·m. Probier verschiedene Griffe und Kräfte und vergleiche die Wege der Hand.",
+     "text": "Die Mutter löst sich erst bei 12 N·m. Stell Griff und Kraft ein und tippe auf **Drehen**. Vergleiche danach, wie lang der Weg deiner Hand war.",
      "module": "wrench",
      "params": {
       "required": 12,
@@ -535,15 +571,15 @@
    ],
    "context": "flaschenoeffner",
    "taskType": "causal_chain",
-   "prompt": "Warum geht ein Kronkorken mit dem Flaschenöffner leicht auf? Bringe die Schritte in die richtige Reihenfolge.",
+   "prompt": "Ein Flaschenöffner hebelt einen Kronkorken ab. Was passiert dabei nacheinander?",
    "order": [
-    "Du drückst am langen Griff mit kleiner Kraft.",
-    "Der große Abstand zur Auflage macht daraus ein großes Drehmoment.",
-    "Am kurzen Ende entsteht dadurch eine große Kraft am Rand des Korkens.",
-    "Der Korken verbiegt sich und löst sich."
+    "Du ziehst den langen Griff mit wenig Kraft nach oben.",
+    "Der Öffner dreht sich um die Stelle, an der er oben auf dem Deckel aufliegt.",
+    "Deine Hand ist weit von dieser Stelle weg, der Haken ganz nah: Am Haken wird die Kraft dadurch groß.",
+    "Der Haken biegt den Rand des Kronkorkens auf, der Deckel löst sich."
    ],
    "hints": [
-    "Beginne bei deiner Hand und ende beim Korken."
+    "Fang bei deiner Hand an und hör beim Deckel auf."
    ]
   },
   {
@@ -553,7 +589,7 @@
    ],
    "context": "tuer",
    "taskType": "explanation",
-   "prompt": "Erkläre jemandem, warum Türklinken auf der Seite gegenüber den Scharnieren sitzen.",
+   "prompt": "Warum sitzen Türklinken auf der Seite, die den Scharnieren gegenüberliegt? Erkläre es in zwei, drei Sätzen, als würdest du es einem Kind erklären.",
    "rubric": [
     {
      "id": "abstand",
@@ -602,17 +638,17 @@
    "context": "schraubenschluessel",
    "taskType": "prediction",
    "pretest": true,
-   "prompt": "Du ziehst gleich fest am Ende eines Schraubenschlüssels, einmal senkrecht zum Griff und einmal schräg. Wann dreht er stärker?",
+   "prompt": "Du ziehst gleich fest am Ende eines Schraubenschlüssels: einmal quer zum Griff, einmal schräg. Wann dreht er stärker?",
    "options": [
     {
-     "text": "Senkrecht zum Griff.",
+     "text": "Quer zum Griff.",
      "correct": true,
      "feedback": "Richtig. Schräg ziehen verkürzt den wirksamen Abstand."
     },
     {
      "text": "Gleich, die Kraft greift ja am selben Punkt an.",
      "misconception": "stangenlaenge",
-     "feedback": "Der Punkt ist gleich, aber der senkrechte Abstand zur Wirkungslinie nicht."
+     "feedback": "Der Punkt ist gleich, aber nicht die Richtung. Und die Richtung zählt mit."
     },
     {
      "text": "Schräg, weil man sich dann besser abstützt.",
@@ -627,7 +663,7 @@
    ],
    "context": "tuer",
    "taskType": "prediction",
-   "prompt": "Du drückst an der Klinke, aber genau in Richtung der Scharniere statt quer zur Tür. Was passiert?",
+   "prompt": "Du drückst an der Klinke, aber genau in Richtung der Scharniere statt quer gegen die Tür. Was passiert?",
    "options": [
     {
      "text": "Die Tür dreht sich nicht.",
@@ -655,21 +691,21 @@
    ],
    "context": "schubkarre",
    "taskType": "diagnosis",
-   "prompt": "Jemand sagt: *„Ob ich die Griffe der Schubkarre schräg oder gerade nach oben ziehe, ist egal, die Griffe sind ja gleich lang.“* Was stimmt daran nicht?",
+   "prompt": "Jemand sagt: *„Wie ich an den Griffen der Schubkarre ziehe, ist egal. Hauptsache, ich fasse ganz hinten an.“* Was stimmt daran nicht?",
    "options": [
     {
-     "text": "Schräg ziehen verkürzt den senkrechten Abstand zur Achse, man braucht mehr Kraft.",
+     "text": "Die Richtung zählt mit: Je schräger man zieht, desto kleiner der Hebelarm und desto mehr Kraft braucht man.",
      "correct": true,
-     "feedback": "Genau, entscheidend ist der senkrechte Abstand zur Wirkungslinie."
+     "feedback": "Genau. Hinten anfassen hilft, aber nur wenn man auch quer zum Griff zieht."
     },
     {
-     "text": "Nichts, die Länge der Griffe bestimmt die Wirkung.",
+     "text": "Nichts, nur die Länge der Griffe zählt.",
      "misconception": "stangenlaenge",
      "feedback": "Die Länge allein reicht nicht. Bei schrägem Zug ist der wirksame Abstand kleiner."
     },
     {
-     "text": "Schräg ziehen ist immer besser, weil man dann mitläuft.",
-     "feedback": "Mitlaufen ändert nichts am wirksamen Hebelarm."
+     "text": "Man sollte lieber vorne anfassen.",
+     "feedback": "Vorne wäre der Abstand kleiner, man bräuchte noch mehr Kraft."
     }
    ]
   },
@@ -680,12 +716,12 @@
    ],
    "context": "wippe",
    "taskType": "transfer",
-   "prompt": "Ein Kind hängt sich ans äußere Ende einer Wippe, aber zieht seitlich statt nach unten. Warum kippt die Wippe kaum?",
+   "prompt": "Ein Kind will die Wippe am äußeren Ende herunterziehen, zieht aber fast waagerecht zur Seite statt nach unten. Warum bewegt sich die Wippe kaum?",
    "options": [
     {
-     "text": "Nur der Teil der Kraft, der quer zur Wippe wirkt, hat einen Hebelarm.",
+     "text": "Die Zugrichtung geht fast durch die Mitte der Wippe, der Hebelarm ist klein.",
      "correct": true,
-     "feedback": "Richtig. Seitlich gezogen läuft die Wirkungslinie nah an der Achse vorbei."
+     "feedback": "Genau: Der wirksame Abstand ist klein, obwohl das Kind ganz außen steht."
     },
     {
      "text": "Weil das Kind zu leicht ist.",
@@ -693,9 +729,9 @@
      "feedback": "Das Gewicht ist dasselbe. Es kommt auf die Richtung an."
     },
     {
-     "text": "Weil es am Ende sitzt.",
+     "text": "Weil es zu weit außen zieht.",
      "misconception": "stangenlaenge",
-     "feedback": "Am Ende wäre der Abstand am größten. Das Problem ist die Richtung."
+     "feedback": "Weit außen wäre gut. Das Problem ist die Richtung."
     }
    ]
   },
@@ -731,7 +767,7 @@
    "context": "wippe",
    "taskType": "prediction",
    "pretest": true,
-   "prompt": "Ein Kind (30 kg) sitzt 2 m von der Mitte der Wippe. Wo muss ein Erwachsener (60 kg) sitzen, damit nichts kippt?",
+   "prompt": "Ein Kind (30 kg) sitzt 2 m von der Mitte einer Wippe. Wohin muss sich ein Erwachsener (60 kg) auf die andere Seite setzen, damit nichts kippt?",
    "options": [
     {
      "text": "1 m von der Mitte.",
@@ -904,10 +940,10 @@
    ],
    "context": "wippe",
    "taskType": "diagnosis",
-   "prompt": "Jemand will mit einer sehr langen Wippe ein Auto mit Kinderkraft einen Meter hochheben und meint, das koste kaum Mühe. Was übersieht er?",
+   "prompt": "Jemand will mit einem sehr langen Brett als Hebel ein Auto einen Meter anheben, mit der Kraft eines Kindes. Er meint, das koste kaum Mühe. Was übersieht er?",
    "options": [
     {
-     "text": "Das Kind müsste sein Ende sehr weit nach unten drücken, die Arbeit bleibt gleich.",
+     "text": "Das Kind müsste sein Ende sehr weit nach unten drücken. Die Arbeit bleibt gleich.",
      "correct": true,
      "feedback": "Genau: Kraft und Weg tauschen, die Arbeit bleibt."
     },
@@ -917,8 +953,8 @@
      "feedback": "Die Kraft sinkt, aber der Weg wächst im selben Maß."
     },
     {
-     "text": "Dass Autos zu groß für Wippen sind.",
-     "feedback": "Das ist praktisch richtig, aber nicht der physikalische Punkt."
+     "text": "Dass das Brett brechen könnte.",
+     "feedback": "Das kann passieren, ist aber nicht der Punkt: Kraft und Weg tauschen sich."
     }
    ]
   },
@@ -929,7 +965,7 @@
    ],
    "context": "flaschenoeffner",
    "taskType": "explanation",
-   "prompt": "Erkläre, warum du mit dem Flaschenöffner wenig Kraft brauchst, aber trotzdem nichts geschenkt bekommst.",
+   "prompt": "Mit einem Flaschenöffner brauchst du wenig Kraft. Warum bekommst du trotzdem nichts geschenkt? Erkläre es in zwei, drei Sätzen.",
    "rubric": [
     {
      "id": "tausch",
@@ -937,14 +973,14 @@
     },
     {
      "id": "weg",
-     "text": "Die Hand bewegt sich ein längeres Stück als der Rand des Korkens."
+     "text": "Die Hand bewegt sich ein längeres Stück als der Rand des Kronkorkens."
     },
     {
      "id": "arbeit",
      "text": "Kraft mal Weg (die Arbeit) bleibt gleich."
     }
    ],
-   "modelAnswer": "Der lange Griff macht aus kleiner Kraft große Kraft am Korken. Dafür bewegt sich die Hand ein viel längeres Stück als der Rand des Korkens. Kraft mal Weg bleibt gleich: Kraft wird gegen Weg getauscht, nicht geschenkt."
+   "modelAnswer": "Der lange Griff macht aus meiner kleinen Kraft eine große Kraft am Haken. Dafür bewegt sich meine Hand ein viel längeres Stück als der Rand des Kronkorkens. Kraft mal Weg bleibt gleich: Ich tausche Kraft gegen Weg, geschenkt wird nichts."
   },
   {
    "id": "gr-bruecke",
@@ -1006,22 +1042,22 @@
    ],
    "context": "schraubenschluessel",
    "taskType": "transfer",
-   "prompt": "Was tust du, um die Mutter zu lösen?",
+   "prompt": "Wie löst du die Mutter am besten?",
    "options": [
     {
-     "text": "Das Rohr über den Griff stecken und senkrecht zum Griff ziehen.",
+     "text": "Das Rohr über den Griff stecken, außen anfassen und quer zum Griff ziehen.",
      "correct": true,
-     "feedback": "Genau: größerer Abstand und volle Wirkung durch die richtige Richtung."
+     "feedback": "Genau: größerer Abstand, und die Richtung nutzt ihn voll aus."
     },
     {
-     "text": "Mit dem kurzen Schlüssel schräg nach oben reißen.",
+     "text": "Mit dem kurzen Schlüssel ruckartig schräg ziehen.",
      "misconception": "stangenlaenge",
-     "feedback": "Schräg verkürzt den Hebelarm zusätzlich."
+     "feedback": "Schräg verkürzt den Hebelarm noch zusätzlich."
     },
     {
      "text": "So fest es geht am kurzen Schlüssel ziehen.",
      "misconception": "nur-kraft",
-     "feedback": "Mehr Kraft hilft, aber ein längerer Hebel hilft mehr."
+     "feedback": "Mehr Kraft hilft etwas, das Rohr hilft viel mehr."
     }
    ]
   },
@@ -1033,7 +1069,7 @@
    ],
    "context": "wippe",
    "taskType": "experiment",
-   "prompt": "Links stehen 3 N bei 2 m. Gleiche die Wippe rechts mit **weniger** Kraft als links aus.",
+   "prompt": "Links stehen 3 N, 2 m von der Mitte. Bring die Wippe ins Gleichgewicht, aber rechts mit **weniger** Gewicht als links. Stell rechts Gewicht und Abstand ein, dann tippe auf **Prüfen**.",
    "simulation": {
     "module": "lever",
     "params": {
@@ -1100,7 +1136,7 @@
    ],
    "context": "wippe",
    "taskType": "experiment",
-   "prompt": "Links stehen 4 N bei 3 m, rechts 2 N. Wohin musst du die 2 N schieben, damit die Wippe ruht?",
+   "prompt": "Links stehen 4 N, 3 m von der Mitte. Rechts stehen 2 N. Schieb die 2 N so weit, dass die Wippe ruht, dann tippe auf **Prüfen**.",
    "simulation": {
     "module": "lever",
     "params": {
@@ -1152,7 +1188,7 @@
    ],
    "context": "schraubenschluessel",
    "taskType": "experiment",
-   "prompt": "Du schaffst höchstens 40 N. Wo musst du den Schlüssel anfassen, damit sich die Mutter (12 N·m) dreht? Stell den Griff ein und dreh.",
+   "prompt": "Du schaffst höchstens 40 N. Die Mutter löst sich erst bei 12 N·m. Verschieb deine Hand am Griff, tippe auf **Drehen** und dann auf **Prüfen**.",
    "simulation": {
     "module": "wrench",
     "params": {
@@ -1195,7 +1231,7 @@
    ],
    "context": "schraubenschluessel",
    "taskType": "experiment",
-   "prompt": "Löse die Mutter (12 N·m) mit höchstens 30 N und dreh sie. Achte dann auf den Weg deiner Hand.",
+   "prompt": "Löse die Mutter (12 N·m) mit höchstens 30 N: Stell Griff und Kraft ein, tippe auf **Drehen** und dann auf **Prüfen**. Schau dir an, wie lang der Weg deiner Hand wird.",
    "simulation": {
     "module": "wrench",
     "params": {

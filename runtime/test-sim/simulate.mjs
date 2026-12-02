@@ -80,7 +80,7 @@ async function simulate(name, persona, browser) {
     const input = page.locator(".step.active input");
     if (await input.count()) {
       const prompt = await page.locator(".practice .item-prompt").last().innerText();
-      const [, a1, f1, a2] = (prompt.match(/\((\d+) m\).*?(\d+) N.*?\((\d+) m\)/) ?? []).map(Number);
+      const [, f1, a1, a2] = (prompt.match(/von (\d+) N, (\d+) m.*?du (\d+) m/) ?? []).map(Number);
       const step = await page.locator(".step.done").count() - (await page.locator(".practice .phase").last().innerText()).includes("Ergänze") * 0;
       const done = await page.locator(".steps .step.done").count();
       const skill = content.skills[0];
@@ -230,7 +230,7 @@ async function simulate(name, persona, browser) {
     await context.clock.setSystemTime(now);
     await page.reload();
     await page.waitForTimeout(150);
-    const button = page.locator("button.big", { hasText: "Wiederholung" });
+    const button = page.locator("button.big", { hasText: "Wiederholen" });
     if (!(await button.count())) {
       report.days.push({ day, items: 0 });
       continue;

@@ -15,6 +15,13 @@ export function itemKind(item) {
   return "unsupported";
 }
 
+// The correct option's feedback usually starts with praise ("Genau, ..."), which reads oddly when it is
+// shown to someone who chose wrong; the reveal drops it.
+export function withoutPraise(text) {
+  const rest = String(text ?? "").replace(/^(genau|richtig|ja|exactly|right|correct|yes)\b[\s,.:!]*/i, "");
+  return rest ? rest[0].toUpperCase() + rest.slice(1) : text;
+}
+
 export function isSupported(item) {
   return itemKind(item) !== "unsupported";
 }
@@ -112,7 +119,9 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
         if (!ok && right) {
           buttons[options.indexOf(right)].classList.add("right");
           footer.append(
-            h("div", { class: "feedback reveal" }, h("p", {}, confidence === "sure" ? t.detailed : t.solutionWas), h("div", { html: renderMarkdown(right.feedback) })),
+            h("div", { class: "feedback reveal" }, h("p", {}, confidence === "sure" ? t.detailed : t.solutionWas),
+              h("p", { html: `<strong>${renderMarkdown(right.text).replace(/^<p>|<\/p>$/g, "")}</strong>` }),
+              h("div", { html: renderMarkdown(withoutPraise(right.feedback)) })),
           );
         }
         const data = {

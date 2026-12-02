@@ -4,26 +4,27 @@
 // so a longer grip visibly trades less force for a longer path (force × path stays the same).
 //
 // params: required (12 N·m), minForce (10), maxForce (120), forceStep (10), minGrip (0.1), maxGrip (0.4),
-//         gripStep (0.05), force (40), grip (0.15), fixed ["force" | "grip"]
-// state:  force, grip, turned (true after a turn attempt that succeeded)
-// derived: torque, loosens, neededForce, handPath (eighth of a turn), work
+//         gripStep (0.05), force (40), grip (0.15), pull (0, degrees away from "across the handle"),
+//         adjustPull (false: the learner may change the direction), showLeverArm, fixed ["force" | "grip"]
+// state:  force, grip, pull, turned (true after a turn attempt that succeeded)
+// derived: leverArm (grip × cos pull), torque, loosens, neededForce, handPath (twelfth of a turn), work
 import { s, attrs, fmt, animate, prefersReducedMotion, svgPoint } from "./svg.js";
 
 const TEXT = {
   de: { force: "Kraft", grip: "Griff", turn: "Drehen", again: "Zurückdrehen", nearer: "näher zur Mutter", farther: "weiter außen",
     less: "weniger", more: "mehr", fixed: "fest", needed: "nötig", torque: "Drehmoment", loose: "Die Mutter dreht sich!",
     stuck: (m, r) => `Zu wenig: ${m} von ${r} N·m. Die Mutter sitzt fest.`, path: "Weg der Hand", work: "Kraft × Weg",
-    ready: "Wähle Griff und Kraft, dann drehen." },
+    ready: "Wähle Griff und Kraft, dann tippe auf Drehen.", direction: "Richtung", across: "quer zum Griff", slanted: (d) => `${d}° schräg`, leverArm: "Hebelarm", moreSlanted: "schräger", lessSlanted: "gerader" },
   en: { force: "Force", grip: "Grip", turn: "Turn", again: "Turn back", nearer: "closer to the nut", farther: "further out",
     less: "less", more: "more", fixed: "fixed", needed: "needed", torque: "Torque", loose: "The nut turns!",
     stuck: (m, r) => `Not enough: ${m} of ${r} N·m. The nut is stuck.`, path: "Path of the hand", work: "Force × path",
-    ready: "Pick grip and force, then turn." },
+    ready: "Pick grip and force, then tap Turn.", direction: "Direction", across: "across the handle", slanted: (d) => `${d}° slanted`, leverArm: "Lever arm", moreSlanted: "more slanted", lessSlanted: "straighter" },
 };
 
-const BOLT = { x: 64, y: 226 }, HANDLE = 236, TURN = 45, ARROW_MAX = 62;
+const BOLT = { x: 64, y: 168 }, HANDLE = 236, TURN = 30, ARROW_MAX = 52;
 
 function defaults(params = {}) {
-  return { required: 12, minForce: 10, maxForce: 120, forceStep: 10, minGrip: 0.1, maxGrip: 0.4, gripStep: 0.05, force: 40, grip: 0.15, fixed: [], ...params };
+  return { required: 12, minForce: 10, maxForce: 120, forceStep: 10, minGrip: 0.1, maxGrip: 0.4, gripStep: 0.05, force: 40, grip: 0.15, pull: 0, pullStep: 15, adjustPull: false, showLeverArm: false, fixed: [], ...params };
 }
 const round = (x) => Math.round(x * 1e6) / 1e6;
 
@@ -32,7 +33,7 @@ export default {
 
   initialState(params) {
     const p = defaults(params);
-    return { force: p.force, grip: p.grip, turned: false };
+    return { force: p.force, grip: p.grip, pull: p.pull, turned: false };
   },
 
   variables(params) {
@@ -41,19 +42,23 @@ export default {
     return [
       { key: "force", min: p.minForce, max: p.maxForce, step: p.forceStep, fixed: fixed.has("force") },
       { key: "grip", min: p.minGrip, max: p.maxGrip, step: p.gripStep, fixed: fixed.has("grip") },
+      { key: "pull", min: 0, max: 90, step: p.pullStep, fixed: !p.adjustPull || fixed.has("pull") },
     ];
   },
 
   derive(state, params) {
     const p = defaults(params);
-    const torque = round(state.force * state.grip);
-    const handPath = round((Math.PI / 4) * state.grip);
-    return { ...state, torque, required: p.required, loosens: torque >= p.required - 1e-9, neededForce: round(p.required / state.grip), handPath, work: round(state.force * handPath) };
+    const pull = state.pull ?? 0;
+    const leverArm = round(state.grip * Math.cos((pull * Math.PI) / 180));
+    const torque = round(state.force * leverArm);
+    const handPath = round((Math.PI / 6) * state.grip);
+    return { ...state, pull, leverArm, torque, required: p.required, loosens: torque >= p.required - 1e-9,
+      neededForce: leverArm > 0 ? round(p.required / leverArm) : null, handPath, work: round(state.force * handPath) };
   },
 
   describe(d, lang = "de") {
     const t = TEXT[lang] ?? TEXT.en;
-    return `${t.force} ${fmt(d.force, lang)} N, ${t.grip} ${fmt(d.grip, lang)} m: ${t.torque} ${fmt(d.torque, lang)} N·m, ${t.needed} ${fmt(d.required, lang)} N·m.`;
+    return `${t.force} ${fmt(d.force, lang)} N, ${t.grip} ${fmt(d.grip, lang)} m, ${t.leverArm} ${fmt(d.leverArm, lang)} m: ${t.torque} ${fmt(d.torque, lang)} N·m, ${t.needed} ${fmt(d.required, lang)} N·m.`;
   },
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
@@ -100,7 +105,7 @@ export default {
       ticks, hand,
     );
     const gauge = s("g", {});
-    const svg = s("svg", { viewBox: "0 0 400 252", class: "sim-svg", role: "img" }, defs, plate, trails, nut, wrench, gauge);
+    const svg = s("svg", { viewBox: "0 0 400 248", class: "sim-svg", role: "img" }, defs, plate, trails, nut, wrench, gauge);
     const status = document.createElement("p");
     status.className = "sim-status";
     status.setAttribute("aria-live", "polite");
@@ -115,11 +120,35 @@ export default {
       hand.append(
         s("rect", { x: x - 30, y: BOLT.y - 30, width: 60, height: 60, fill: "transparent" }),
         s("rect", { x: x - 11, y: BOLT.y - 9, width: 22, height: 18, rx: 7, fill: "#f0c9a0", stroke: "#b88a5e", "stroke-width": 1.2 }),
-        // the hand pulls upwards (perpendicular to the handle), the direction that loosens the nut
-        s("line", { x1: x, y1: BOLT.y - 11, x2: x, y2: BOLT.y - 11 - len, stroke: "#d1453b", "stroke-width": 4, "marker-end": `url(#arrow-${uid})`, "stroke-linecap": "round" }),
-        s("text", { x: x + 8, y: BOLT.y - 14 - len / 2, "font-size": 11, "font-weight": 700, fill: "#d1453b" }, `${fmt(state.force, lang)} N`),
+        ...forceArrow(x, len),
       );
       hand.style.cursor = enabled && !isFixed("grip") ? "grab" : "default";
+    }
+
+    // The pull arrow, its line of action and (when slanted) the lever arm: the perpendicular from the nut.
+    function forceArrow(x, len) {
+      const a = ((state.pull ?? 0) * Math.PI) / 180;
+      const d = { x: -Math.sin(a), y: -Math.cos(a) }; // upwards, tilted towards the nut
+      const P = { x, y: BOLT.y };
+      const at = (k) => ({ x: P.x + d.x * k, y: P.y + d.y * k });
+      const s0 = at(11), s1 = at(11 + len), mid = at(16 + len / 2);
+      const out = [];
+      if (state.pull || p.showLeverArm) {
+        const far = at(-50), near = at(150);
+        out.push(s("line", { x1: far.x, y1: far.y, x2: near.x, y2: near.y, stroke: "#d1453b", "stroke-width": 1, "stroke-dasharray": "3 4", opacity: 0.6 }));
+        const g = x - BOLT.x;
+        const foot = { x: x - g * Math.sin(a) * Math.sin(a), y: BOLT.y - g * Math.sin(a) * Math.cos(a) };
+        const arm = module.derive(state, p).leverArm;
+        out.push(
+          s("line", { x1: BOLT.x, y1: BOLT.y, x2: foot.x, y2: foot.y, stroke: "#2d64b3", "stroke-width": 3, "stroke-linecap": "round" }),
+          s("text", { x: (BOLT.x + foot.x) / 2 - 6, y: (BOLT.y + foot.y) / 2 - 8, "font-size": 10.5, "font-weight": 700, fill: "#2d64b3", "text-anchor": "middle" }, `${t.leverArm} ${fmt(arm, lang)} m`),
+        );
+      }
+      out.push(
+        s("line", { x1: s0.x, y1: s0.y, x2: s1.x, y2: s1.y, stroke: "#d1453b", "stroke-width": 4, "marker-end": `url(#arrow-${uid})`, "stroke-linecap": "round" }),
+        s("text", { x: mid.x + 8, y: mid.y, "font-size": 11, "font-weight": 700, fill: "#d1453b" }, `${fmt(state.force, lang)} N`),
+      );
+      return out;
     }
 
     function arcPath(grip) {
@@ -148,13 +177,13 @@ export default {
     function drawGauge() {
       while (gauge.firstChild) gauge.firstChild.remove();
       const d = module.derive(state, p);
-      const x0 = 160, w = 220, y = 26;
+      const x0 = 150, w = 230, y = 214;
       const max = Math.max(p.required * 2, (p.maxForce * p.maxGrip));
       const fill = Math.min(1, d.torque / max) * w;
       const need = (p.required / max) * w;
       gauge.append(
         s("text", { x: x0, y: y - 8, "font-size": 10.5, fill: "currentColor" },
-          `${t.torque}: ${fmt(d.force, lang)} N × ${fmt(d.grip, lang)} m = `, s("tspan", { "font-weight": 700 }, `${fmt(d.torque, lang)} N·m`)),
+          `${t.torque}: ${fmt(d.force, lang)} N × ${fmt(d.leverArm, lang)} m = `, s("tspan", { "font-weight": 700 }, `${fmt(d.torque, lang)} N·m`)),
         s("rect", { x: x0, y, width: w, height: 12, rx: 6, fill: "currentColor", opacity: 0.12 }),
         s("rect", { x: x0, y, width: fill, height: 12, rx: 6, fill: d.loosens ? "#2f8a5b" : "#d98a2b", class: "sim-bar" }),
         s("line", { x1: x0 + need, x2: x0 + need, y1: y - 3, y2: y + 15, stroke: "currentColor", "stroke-width": 2 }),
@@ -167,7 +196,7 @@ export default {
       status.textContent = !state.turned ? t.ready : d.loosens ? `✅ ${t.loose} ${t.path}: ${fmt(d.handPath, lang)} m, ${t.work} ≈ ${fmt(d.work, lang, 1)} J` : `✋ ${t.stuck(fmt(d.torque, lang), fmt(p.required, lang))}`;
       status.classList.toggle("ok", state.turned && d.loosens);
       svg.setAttribute("aria-label", module.describe(d, lang));
-      container.dataset.state = JSON.stringify({ force: state.force, grip: state.grip, turned: state.turned });
+      container.dataset.state = JSON.stringify({ force: state.force, grip: state.grip, pull: state.pull ?? 0, turned: state.turned });
       container.dataset.loosens = String(d.loosens);
     }
 
@@ -176,12 +205,14 @@ export default {
       if (!enabled) return;
       const col = document.createElement("div");
       col.className = "sim-col";
-      for (const [key, name, unit, minus, plus] of [["force", t.force, "N", t.less, t.more], ["grip", t.grip, "m", t.nearer, t.farther]]) {
+      for (const [key, name, unit, minus, plus] of [["force", t.force, "N", t.less, t.more], ["grip", t.grip, "m", t.nearer, t.farther], ["pull", t.direction, "", t.lessSlanted, t.moreSlanted]]) {
         const v = vars.find((x) => x.key === key);
         const row = document.createElement("div");
         row.className = "sim-row";
         const label = document.createElement("span");
-        label.textContent = `${name}: ${fmt(state[key], lang)} ${unit}${v.fixed ? ` (${t.fixed})` : ""}`;
+        const value = key === "pull" ? (state.pull ? t.slanted(state.pull) : t.across) : `${fmt(state[key], lang)} ${unit}`;
+        label.textContent = `${name}: ${value}${v.fixed ? ` (${t.fixed})` : ""}`;
+        if (key === "pull" && v.fixed && !state.pull) continue; // direction only shown when it matters
         if (v.fixed) row.append(label);
         else {
           const btn = (dir, text, aria) => {

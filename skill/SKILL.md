@@ -16,6 +16,8 @@ The course prose is in the learner's language. Field names, ids and module names
 3. **Every concept is tested in varying contexts.** At least 6 items, 3 task types, 3 contexts per concept, so review never repeats the same surface.
 4. **Every misconception gets a trap.** List the typical wrong mental models per concept and give each one at least one wrong option or experiment diagnosis that catches it, with feedback that explains why.
 5. **Feedback explains why**, never just right or wrong.
+6. **Write for the learner, not for the expert.** Short sentences, everyday words, one idea per sentence. Every task says plainly what to do and how ("Tap the four sentences in the right order", "Set the weight on the right, then tap Check"). Introduce a unit or a term before using it. A worked problem starts with the problem.
+7. **Review everything as a human learner** before delivering. See "Learner review" below. This applies to everything the harness produces: texts, items, options and feedback, hints, simulations and their labels, captions, and the runtime's own screens.
 
 ## Visualise everything that can be pictured
 
@@ -59,6 +61,21 @@ Follow `lever.js` and `wrench.js`:
 
 Add unit tests for `derive` in `runtime/test/simulations.test.js`.
 
+## Learner review
+
+Rendering correctly is not the same as being understandable. Before delivering, go through the built artifact screen by screen on a phone-sized viewport, as the target learner who has never seen the topic, and look at the screenshots yourself. For every screen ask:
+
+- Do I know **what I am expected to do** right now, and how (tap, drag, type, which button)?
+- Is every word and unit known at this point, or explained right here?
+- Is any sentence long, nested or written in expert language? Rewrite it.
+- Does the example match everyday reality (a bottle opener lifts a crown cap, it does not pull a cork)?
+- Does the picture show what the text says, at the moment the text says it? Is anything cut off, overlapping or unreadable?
+- After a wrong answer: does the feedback make sense to someone who chose *that* option? Does the reveal read naturally?
+- Is anything repeated (the same item twice in a chapter, the same simulation twice on a screen)?
+- Is the way forward obvious (one clear next button, no dead end, nothing important hidden at the bottom)?
+
+Then let simulated learners think aloud: for each item, play a learner who has just read the chapter (and one who has not) and write down, in their words, what they think the task wants and what they would answer. Every hesitation ("what is the Auflage?", "do I tap or drag?", "what does N mean?") is a defect: fix the text, not the learner. Repeat until a full pass finds nothing.
+
 ## Workflow
 
 1. **Clarify** the goal, the learner's starting point, the language and whether a bridge language (dual mode) is wanted.
@@ -69,7 +86,7 @@ Add unit tests for `derive` in `runtime/test/simulations.test.js`.
 6. **Validate**: `python3 scripts/validate.py content.json` (runs the experiments against the real modules: start state must not solve, a solution must exist). Fix all errors and the visualisation warnings.
 7. **Build**: `python3 scripts/build.py content.json` gives `dist/<id>-<version>.html`.
 8. **Simulated learners**: `node runtime/test-sim/simulate.mjs --days 30` (Playwright). Novice, misconception holder, expert and forgetful learner work through the artifact on a phone with the clock moved forward. All checks must pass.
-9. **Look at it.** Take phone screenshots of every simulation and figure and look at them yourself: nothing cut off, labels readable, animation ends in the right state.
+9. **Learner review** (see above): every screen as a phone screenshot, read as the target learner, plus think-aloud learners for every item. Fix and rebuild until a pass finds nothing.
 10. **Deliver** the HTML file (opens offline, can be sent via a messenger) and, if wanted, publish it as a Claude artifact with the capabilities from the README.
 
 ## Reference

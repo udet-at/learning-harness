@@ -9,10 +9,10 @@
 import { s, attrs, fmt, animate, prefersReducedMotion, svgPoint } from "./svg.js";
 
 const TEXT = {
-  de: { left: "Links", right: "Rechts", force: "Kraft", arm: "Abstand", balanced: "Im Gleichgewicht",
+  de: { left: "Links", right: "Rechts", force: "Gewicht", arm: "Abstand", balanced: "Im Gleichgewicht",
     tiltsLeft: "Kippt nach links", tiltsRight: "Kippt nach rechts", torque: "Drehmoment", fixed: "fest",
     less: "weniger", more: "mehr", nearer: "näher zur Mitte", farther: "weiter nach außen", drag: "Gewichte lassen sich ziehen." },
-  en: { left: "Left", right: "Right", force: "Force", arm: "Distance", balanced: "Balanced",
+  en: { left: "Left", right: "Right", force: "Weight", arm: "Distance", balanced: "Balanced",
     tiltsLeft: "Tips to the left", tiltsRight: "Tips to the right", torque: "Torque", fixed: "fixed",
     less: "less", more: "more", nearer: "closer to the middle", farther: "further out", drag: "You can drag the weights." },
 };

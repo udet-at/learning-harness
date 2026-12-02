@@ -1,54 +1,72 @@
-// Chat panel: opens over the current screen, so the section being read stays the chat's context.
+// Learning chat, inline below the screen's content: no overlay, no bubbles, only as tall as its content.
+// One element per app, moved below whatever screen is shown, so a running answer survives navigation.
 import { h, clear } from "./dom.js";
 import { renderMarkdown } from "./markdown.js";
 
-export function openChatPanel(ctx) {
+export function chatSection(ctx) {
+  if (ctx.chatEl) return ctx.chatEl;
   const { t } = ctx;
   const chat = ctx.llm;
-  const list = h("div", { class: "chat-messages" });
-  const input = h("textarea", { rows: 2, placeholder: t.chatPlaceholder, "aria-label": t.chatPlaceholder });
+  const log = h("div", { class: "chat-log" });
+  const input = h("textarea", { rows: 1, placeholder: t.chatPlaceholder, "aria-label": t.chatPlaceholder });
   const sendBtn = h("button", { class: "primary" }, t.send);
-  const status = h("p", { class: "muted small" });
-  const close = () => {
-    controller?.abort();
-    panel.remove();
-    document.body.classList.remove("chat-open");
+  const status = h("p", { class: "muted small chat-status" });
+  const exam = h("p", { class: "muted small chat-exam", hidden: true }, t.chatExamMode);
+  // On wide screens the chat can be docked as a sidebar; the choice is remembered on this device.
+  const DOCK_KEY = "learning-harness:chat-docked";
+  const dockBtn = h("button", { class: "link chat-dock" });
+  const setDocked = (on) => {
+    document.body.classList.toggle("chat-docked", on);
+    dockBtn.textContent = on ? t.chatUndock : t.chatDock;
+    try { localStorage.setItem(DOCK_KEY, on ? "1" : ""); } catch {}
   };
-  const panel = h("div", { class: "chat-panel", role: "dialog", "aria-label": t.chat },
-    h("div", { class: "chat-head" }, h("strong", {}, t.chat), h("span", { class: "muted small" }, chat.adapter.label), h("button", { class: "icon", "aria-label": t.close, onclick: close }, "✕")),
-    ctx.openItem ? h("p", { class: "banner small" }, t.chatExamMode) : null,
-    list, status, h("div", { class: "row chat-input" }, input, sendBtn));
+  dockBtn.addEventListener("click", () => setDocked(!document.body.classList.contains("chat-docked")));
+  let docked = false;
+  try { docked = localStorage.getItem(DOCK_KEY) === "1"; } catch {}
+  setDocked(docked);
+  const el = h("section", { class: "chat-inline", "aria-label": t.chat },
+    h("div", { class: "chat-title" }, h("strong", {}, `💬 ${t.chat}`), " ", h("span", { class: "muted small" }, chat.adapter.label), dockBtn),
+    log, exam, h("div", { class: "chat-input" }, input, sendBtn), status);
   let controller = null;
 
-  const bubble = (role, text) => h("div", { class: `bubble ${role}`, html: renderMarkdown(text) });
-  for (const m of chat.history) list.append(bubble(m.role, m.content));
-  if (!chat.history.length) list.append(h("p", { class: "muted" }, t.chatIntro));
+  const entry = (role, text) =>
+    role === "user"
+      ? h("p", { class: "chat-q" }, h("span", { class: "muted" }, `${t.you}: `), text)
+      : h("div", { class: "chat-a prose", html: renderMarkdown(text) });
+  for (const m of chat.history) log.append(entry(m.role, m.content));
+
+  // grows with the text, never taller than needed
+  const fit = () => {
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight + 2, 200)}px`;
+  };
+  input.addEventListener("input", fit);
+  input.addEventListener("focus", () => (exam.hidden = !ctx.openItem));
 
   const send = async () => {
     const text = input.value.trim();
     if (!text || controller) return;
     input.value = "";
-    list.append(bubble("user", text));
-    const answer = bubble("assistant", "…");
-    list.append(answer);
-    list.scrollTop = list.scrollHeight;
+    fit();
+    exam.hidden = !ctx.openItem;
+    log.append(entry("user", text));
+    const answer = entry("assistant", "…");
+    log.append(answer);
     sendBtn.disabled = true;
     controller = new AbortController();
     try {
       const result = await chat.send(text, {
         signal: controller.signal,
-        onText: (full) => {
-          answer.innerHTML = renderMarkdown(full);
-          list.scrollTop = list.scrollHeight;
-        },
+        onText: (full) => (answer.innerHTML = renderMarkdown(full)),
         onTool: (name) => (status.textContent = `${t.chatTool}: ${name}`),
       });
       answer.innerHTML = renderMarkdown(result.text || "…");
-      status.textContent = result.model ? `${t.chatModel}: ${result.model}` : "";
+      status.textContent = "";
     } catch (error) {
       answer.remove();
       status.textContent = error.message === "rate_limited" ? t.chatRateLimited : `${t.chatError}: ${error.message}`;
       input.value = text;
+      fit();
     } finally {
       controller = null;
       sendBtn.disabled = false;
@@ -61,9 +79,12 @@ export function openChatPanel(ctx) {
       send();
     }
   });
-  document.body.classList.add("chat-open");
-  document.body.append(panel);
-  input.focus({ preventScroll: true });
+  el.focusInput = () => {
+    el.scrollIntoView({ behavior: "smooth", block: "end" });
+    input.focus({ preventScroll: true });
+  };
+  ctx.chatEl = el;
+  return el;
 }
 
 // Settings form for the browser adapter: endpoint, model, key and remote MCP servers.

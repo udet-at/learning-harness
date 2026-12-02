@@ -1,5 +1,5 @@
 // Runtime shell: start-up, screens (overview, chapter, review, learning state, settings) and logging.
-import { h, clear } from "./dom.js";
+import { h, clear, append } from "./dom.js";
 import { strings } from "./i18n.js";
 import { renderMarkdown } from "./markdown.js";
 import { renderBlock } from "./blocks.js";
@@ -11,7 +11,7 @@ import { selectItem } from "../select-item.js";
 import { readAll, exportLog, importLog } from "../storage/store.js";
 import { ulid } from "../ulid.js";
 import { createChat, saveLlmSettings, loadLlmSettings, browserAdapter } from "../chat/chat.js";
-import { openChatPanel, llmSettingsForm } from "./chat-view.js";
+import { chatSection, llmSettingsForm } from "./chat-view.js";
 
 const DAY = 86400000;
 const REVIEW_ROUND_MAX = 15;
@@ -99,15 +99,16 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
   const show = (screen, ...args) => {
     ctx.nav.set();
     clear(main).append(screen(...args));
+    if (ctx.llm) main.append(chatSection(ctx)); // the chat sits below every screen
     scrollTo?.(0, 0);
   };
   const nav = () =>
-    clear(header).append(
+    append(clear(header), [
       h("button", { class: "title", onclick: () => show(home) }, course.title),
       h("span", { class: "spacer" }),
-      ctx.llm ? h("button", { class: "icon", "aria-label": t.chat, title: t.chat, onclick: () => openChatPanel(ctx) }, "💬") : null,
+      ctx.llm ? h("button", { class: "icon", "aria-label": t.chat, title: t.chat, onclick: () => chatSection(ctx).focusInput() }, "💬") : null,
       h("button", { class: "icon", "aria-label": t.settings, title: t.settings, onclick: () => show(settingsScreen) }, "⚙"),
-    );
+    ]);
   nav();
   show(home);
   return ctx;
@@ -116,22 +117,27 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
 
   function home() {
     const el = h("div", { class: "screen" });
-    el.append(...banners());
     el.append(h("p", { class: "goal" }, course.goal));
+    // The way in comes first: review if something is due, otherwise start or continue.
     const due = dueUnits();
-    el.append(
-      due.length
-        ? h("button", { class: "primary big", onclick: () => show(reviewScreen) }, t.review(due.length))
-        : h("p", { class: "muted" }, t.noReview),
-    );
     const target = resumeTarget();
+    if (due.length) el.append(h("button", { class: "primary big", onclick: () => show(reviewScreen) }, t.review(due.length)));
     if (target) el.append(h("button", { class: due.length ? "big" : "primary big", onclick: () => show(chapterScreen, target.chapter, target.block) }, `${ctx.state.bookmark ? t.continue : t.start}: ${target.chapter.title}`));
+    if (!due.length && !target) el.append(h("p", { class: "muted" }, t.noReview));
+    el.append(...banners());
     el.append(
       h("h2", {}, t.chapters),
       h("ul", { class: "chapters" }, content.chapters.map((c) =>
         h("li", {}, h("button", { class: "chapter-link", onclick: () => show(chapterScreen, c) }, c.title, ctx.state.completedChapters.has(c.id) ? h("span", { class: "badge" }, `✓ ${t.chapterDone}`) : null)))),
       h("button", { class: "link", onclick: () => show(overviewScreen) }, t.overview),
     );
+    // Optional chat set-up, unobtrusive at the very bottom.
+    if (!ctx.llm && store.kind !== "claude" && store.kind !== "server") {
+      el.append(h("details", { class: "chat-setup" },
+        h("summary", {}, `💬 ${t.llmTitle}`),
+        h("p", { class: "muted small" }, t.llmIntro),
+        llmForm({})));
+    }
     return el;
   }
 
@@ -149,11 +155,6 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     const learned = ctx.events.some((e) => e.type === "item.answered" || e.type === "practice.completed");
     if (!safe && learned && Date.now() - lastExport > 7 * DAY) list.push(h("div", { class: "banner" }, t.exportReminder, " ", exportButton()));
     if (!safe && !learned) list.push(h("div", { class: "banner" }, t.importOffer, " ", importButton()));
-    if (!ctx.llm && !safe && !loadLlmSettings() && !kvGet(key("llm-asked"))) {
-      const box = h("div", { class: "banner" }, h("strong", {}, t.llmTitle), h("p", {}, t.llmIntro),
-        llmForm({ onSkip: () => { kvSet(key("llm-asked"), "1"); box.remove(); show(home); } }));
-      list.push(box);
-    } else if (!ctx.llm) list.push(h("p", { class: "muted small" }, t.noLlm));
     return list;
   }
 
@@ -207,6 +208,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
         saveLlmSettings(settings);
         kvSet(key("llm-asked"), "1");
         ctx.llm = createChat(ctx, browserAdapter(settings));
+        ctx.chatEl = null;
         nav();
         show(home);
       },
@@ -285,7 +287,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       for (const conceptId of chapter.concepts) for (let n = 0; n < 2; n++) queue.push({ conceptId, track: "concept" });
       if (ctx.settings.dual) for (const conceptId of chapter.concepts) queue.push({ conceptId, track: "bridge" });
       const retried = new Set();
-      const asked = new Set();
+      const asked = new Set(chapter.blocks.flatMap((b) => b.items ?? [])); // never repeat what the chapter just asked
       const step = () => {
         const next = queue.shift();
         if (!next) return finishChapter();
@@ -368,7 +370,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       return h("li", { class: "concept-state" },
         h("div", {}, title),
         u?.introduced
-          ? h("div", { class: "muted small" }, `${t.stability}: ${t.days(u.card.stability)} · ${t.nextDue}: ${t.days((u.due - now) / DAY)}`)
+          ? h("div", { class: "muted small" }, `${t.stability}: ${t.days(u.card.stability)} · ${t.nextDue}: ${t.dueIn((u.due - now) / DAY)}`)
           : h("div", { class: "muted small" }, t.notYet),
         misconceptions.map((m) => h("div", { class: "small warn-text" }, `${t.recurring}: ${m}`)));
     });

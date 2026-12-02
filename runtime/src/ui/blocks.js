@@ -35,9 +35,9 @@ const RENDERERS = {
   // A simulation to explore, optionally followed by items (experiments bring their own simulation).
   simulation(ctx, block, chapter, el, onDone) {
     if (block.text) el.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
-    const sim = mountSimulation(ctx, { module: block.module, params: block.params, caption: block.caption }, { interactive: true });
-    el.append(sim.el);
     const items = (block.items ?? []).map((id) => ctx.content.items.find((i) => i.id === id)).filter((i) => i && isSupported(i));
+    // With experiments to do, their simulations are the ones to play with; a second copy above would confuse.
+    if (!items.some((i) => i.simulation)) el.append(mountSimulation(ctx, { module: block.module, params: block.params, caption: block.caption }, { interactive: true }).el);
     let index = 0;
     const next = () => {
       if (index >= items.length) return onDone();
@@ -63,6 +63,7 @@ const RENDERERS = {
         onDone();
       }
     };
+    if (block.text) el.append(h("div", { class: "prose", html: renderMarkdown(block.text) })); // the problem being worked
     if (fig) el.append(fig.el);
     el.append(list, more);
     if (steps.length) show();
@@ -70,10 +71,10 @@ const RENDERERS = {
   },
 
   comparison(ctx, block, chapter, el, onDone) {
+    if (block.text) el.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
     const head = h("tr", {}, (block.columns ?? []).map((c) => h("th", {}, c)));
     const rows = (block.rows ?? []).map((r) => h("tr", {}, r.map((cell) => h("td", { html: renderMarkdown(cell) }))));
     el.append(h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, rows))));
-    if (block.text) el.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
     queueMicrotask(onDone);
   },
 

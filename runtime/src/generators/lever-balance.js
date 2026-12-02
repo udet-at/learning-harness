@@ -2,14 +2,14 @@
 // params: { maxArm: number (m), maxFactor: number }
 const TEXT = {
   de: {
-    prompt: (f1, a1, a2) => `Am linken Hebelarm (${a1} m) zieht eine Kraft von ${f1} N. Welche Kraft braucht es am rechten Arm (${a2} m), damit der Hebel im Gleichgewicht ist?`,
+    prompt: (f1, a1, a2) => `Links zieht eine Kraft von ${f1} N, ${a1} m vom Drehpunkt entfernt. Rechts ziehst du ${a2} m vom Drehpunkt entfernt. Wie viel Kraft brauchst du rechts, damit der Hebel ruht?`,
     torque: "Drehmoment links (N·m)",
     force: "Kraft rechts (N)",
-    torqueHints: ["Was dreht den Hebel? Die Kraft allein reicht nicht, der Abstand zur Achse zählt mit.", "Drehmoment = Kraft · Hebelarm, links also F1 · a1."],
-    forceHints: ["Im Gleichgewicht ist das Drehmoment rechts genauso groß wie links.", "F2 · a2 = M, also F2 = M / a2."],
+    torqueHints: ["Die Kraft allein reicht nicht, der Abstand zum Drehpunkt zählt mit.", "Drehmoment = Kraft · Abstand, links also Kraft links · Abstand links."],
+    forceHints: ["Damit nichts kippt, muss rechts genauso viel Drehmoment wirken wie links.", "Kraft rechts · Abstand rechts = Drehmoment, also Kraft rechts = Drehmoment : Abstand rechts."],
   },
   en: {
-    prompt: (f1, a1, a2) => `A force of ${f1} N pulls on the left lever arm (${a1} m). Which force is needed on the right arm (${a2} m) to balance the lever?`,
+    prompt: (f1, a1, a2) => `On the left a force of ${f1} N pulls ${a1} m from the pivot. On the right you pull ${a2} m from the pivot. How much force do you need on the right to keep the lever still?`,
     torque: "Torque on the left (N·m)",
     force: "Force on the right (N)",
     torqueHints: ["What turns the lever? Not the force alone, the distance to the pivot counts too.", "Torque = force · lever arm, so on the left F1 · a1."],
@@ -32,8 +32,8 @@ export default {
       prompt: t.prompt(f1, a1, a2),
       values: { f1, a1, a2, m, f2 },
       steps: [
-        { prompt: t.torque, answer: m, unit: "N·m", hints: t.torqueHints, solution: `M = ${f1} N · ${a1} m = ${m} N·m` },
-        { prompt: t.force, answer: f2, unit: "N", hints: t.forceHints, solution: `F2 = ${m} N·m / ${a2} m = ${f2} N` },
+        { prompt: t.torque, answer: m, unit: "N·m", hints: t.torqueHints, solution: `${f1} N · ${a1} m = ${m} N·m` },
+        { prompt: t.force, answer: f2, unit: "N", hints: t.forceHints, solution: `${m} N·m : ${a2} m = ${f2} N` },
       ],
     };
   },

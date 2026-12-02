@@ -1,10 +1,11 @@
 // End-to-end check of the learning chat in a real (headless) phone browser against a real model:
-// sets up the chat in the first-start form, asks a question in a chapter, checks the answer and the log.
+// sets up the chat in the form at the bottom of the home screen, asks a question in a chapter, checks the answer and the log.
 // Needs Playwright with Chromium and an LLM API; run after `python3 scripts/build.py examples/harness-test/content.json`:
 //   LLM_ENDPOINT=https://api.anthropic.com/v1 LLM_MODEL=claude-opus-5-5 LLM_API_KEY=... node test-llm/browser-chat.mjs
 // Behind an HTTP proxy set LLM_BROWSER_PROXY=http://host:port. Never commit a key.
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
 const { LLM_ENDPOINT, LLM_MODEL, LLM_API_KEY, LLM_BROWSER_PROXY } = process.env;
 if (!LLM_ENDPOINT || !LLM_MODEL) {
@@ -12,7 +13,8 @@ if (!LLM_ENDPOINT || !LLM_MODEL) {
   process.exit(0);
 }
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
-const file = fileURLToPath(new URL("../../dist/harness-test-0.1.0.html", import.meta.url));
+const { course } = JSON.parse(readFileSync(new URL("../../examples/harness-test/content.json", import.meta.url), "utf8"));
+const file = fileURLToPath(new URL(`../../dist/${course.id}-${course.version}.html`, import.meta.url));
 const browser = await chromium.launch(LLM_BROWSER_PROXY ? { proxy: { server: LLM_BROWSER_PROXY } } : {});
 const page = await (await browser.newContext({ ...devices["Pixel 7"] })).newPage();
 const errors = [];
@@ -24,6 +26,7 @@ const fail = async (message) => {
 };
 
 await page.goto(`file://${file}`);
+await page.click("details.chat-setup summary");
 await page.fill(".llm-form .field:nth-of-type(1) input", LLM_ENDPOINT);
 await page.fill(".llm-form .field:nth-of-type(2) input", LLM_MODEL);
 await page.fill(".llm-form .field:nth-of-type(3) input", LLM_API_KEY ?? "");
@@ -39,10 +42,10 @@ for (let i = 0; i < 6 && !(await page.locator(".block-explanation").count()); i+
   await page.waitForTimeout(200);
 }
 await page.click("header button.icon >> nth=0");
-await page.fill(".chat-panel textarea", "Warum geht die Tür an den Scharnieren schwerer auf, obwohl ich gleich fest drücke? Schau auch nach, was der Kurs zum Hebelarm sagt.");
-await page.click(".chat-panel .chat-input button");
-await page.waitForFunction(() => document.querySelector(".chat-panel .chat-input button")?.disabled === false && document.querySelectorAll(".bubble.assistant").length > 0, null, { timeout: 180000 });
-const answer = await page.locator(".bubble.assistant").last().innerText();
+await page.fill(".chat-inline textarea", "Warum geht die Tür an den Scharnieren schwerer auf, obwohl ich gleich fest drücke? Schau auch nach, was der Kurs zum Hebelarm sagt.");
+await page.click(".chat-inline .chat-input button");
+await page.waitForFunction(() => document.querySelector(".chat-inline .chat-input button")?.disabled === false && document.querySelectorAll(".chat-a").length > 0 && !document.querySelector(".chat-a:last-of-type")?.textContent.startsWith("…"), null, { timeout: 180000 });
+const answer = await page.locator(".chat-a").last().innerText();
 const log = await page.evaluate(() => new Promise((resolve) => {
   const open = indexedDB.open("learning-harness");
   open.onsuccess = () => {

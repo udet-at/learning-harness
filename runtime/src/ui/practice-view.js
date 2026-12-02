@@ -1,5 +1,6 @@
 // Practice of a skill: worked example, fading, own solving with step checks, hints and mastery.
 import { h, clear } from "./dom.js";
+import { parseNumber } from "../grading.js";
 import { renderMarkdown } from "./markdown.js";
 import { renderItem } from "./items.js";
 import { getGenerator } from "../generators/index.js";
@@ -64,6 +65,10 @@ export function renderPractice(ctx, skill, { mode = "learn", onDone }) {
       const input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": step.prompt });
       const feedback = h("div", { class: "step-feedback" });
       const submit = async () => {
+        if (!Number.isFinite(parseNumber(input.value))) {
+          clear(feedback).append(h("p", { class: "muted" }, t.enterNumber)); // not an attempt, nothing logged
+          return input.focus();
+        }
         const hintLevel = task.hintLevel;
         const { correct, errorRule } = checkStep(run, task, input.value);
         if (errorRule) errorRules.push(errorRule);
