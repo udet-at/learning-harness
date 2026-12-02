@@ -1,0 +1,87 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { review, retrievability } from "../src/fsrs.js";
+import { createEvent } from "../src/events.js";
+import { deriveState } from "../src/state.js";
+import { selectItem } from "../src/select-item.js";
+
+const DAY = 86400000;
+const T0 = Date.parse("2026-12-01T08:00:00Z");
+
+test("good answers grow the interval, a lapse shrinks it", () => {
+  let card = review(null, "good", T0);
+  const first = card.due - T0;
+  card = review(card, "good", card.due);
+  const second = card.due - card.lastReview;
+  assert.ok(second > first);
+  const lapsed = review(card, "again", card.due);
+  assert.equal(lapsed.due - lapsed.lastReview, DAY);
+  assert.ok(lapsed.stability < card.stability);
+});
+
+test("retrievability is 0.9 after one stability interval", () => {
+  assert.ok(Math.abs(retrievability(10, 10) - 0.9) < 1e-9);
+});
+
+const content = {
+  concepts: [{ id: "c1", replaces: ["old-c1"] }, { id: "c2" }],
+  items: [
+    { id: "i1", concepts: ["c1"], context: "chat", taskType: "prediction" },
+    { id: "i2", concepts: ["c1"], context: "translation", taskType: "transfer" },
+    { id: "i3", concepts: ["c1"], context: "code", taskType: "diagnosis", options: [{ misconception: "fv1" }] },
+  ],
+};
+
+function at(time, type, data) {
+  return createEvent({ course: "demo", type, data, now: new Date(time) });
+}
+
+test("state is derived from events, renamed concepts keep their history, removed ones are ignored", () => {
+  const events = [
+    at(T0, "block.opened", { chapter: "k1", block: "b2" }),
+    at(T0 + 1000, "item.answered", { item: "i1", concepts: ["old-c1"], context: "chat", taskType: "prediction", grade: "good", correct: true }),
+    at(T0 + 2000, "item.answered", { item: "x", concepts: ["gone"], grade: "good" }),
+  ];
+  const state = deriveState(events, content, T0 + 30 * DAY);
+  assert.deepEqual(state.bookmark, { chapter: "k1", block: "b2" });
+  assert.ok(state.units.has("c1"));
+  assert.ok(!state.units.has("gone"));
+  assert.deepEqual(state.due, ["c1"]);
+});
+
+test("pretest answers do not count for the schedule", () => {
+  const events = [at(T0, "item.answered", { concepts: ["c1"], grade: "again", pretest: true })];
+  assert.equal(deriveState(events, content, T0).units.size, 0);
+});
+
+test("a confident error brings the concept back the next day", () => {
+  const events = [
+    at(T0, "item.answered", { concepts: ["c1"], grade: "good", correct: true }),
+    at(T0 + 5 * DAY, "item.answered", { concepts: ["c1"], grade: "again", correct: false, confidence: "sure" }),
+    at(T0 + 6 * DAY, "item.answered", { concepts: ["c1"], grade: "good", correct: true }),
+  ];
+  const u = deriveState(events, content, T0 + 6 * DAY).units.get("c1");
+  assert.ok(u.rechecks.includes(T0 + 12 * DAY), "the one-week recheck stays scheduled");
+  assert.ok(u.due <= T0 + 12 * DAY);
+});
+
+test("many chat questions pull a concept forward", () => {
+  const events = [
+    at(T0, "item.answered", { concepts: ["c1"], grade: "easy", correct: true }),
+    ...[1, 2, 3].map((n) => at(T0 + n * 60000, "chat.message", { role: "user", concepts: ["c1"], text: "?" })),
+  ];
+  const u = deriveState(events, content, T0).units.get("c1");
+  assert.equal(u.due, T0 + 3 * 60000 + DAY);
+});
+
+test("item selection avoids recent contexts and repeats", () => {
+  const unitState = { history: [{ item: "i1", context: "chat", taskType: "prediction" }], card: { stability: 1 }, misconceptions: {} };
+  const pick = selectItem("c1", unitState, content, { random: () => 0 });
+  assert.notEqual(pick.id, "i1");
+  assert.notEqual(pick.context, "chat");
+});
+
+test("item selection targets a recurring misconception", () => {
+  const unitState = { history: [], card: { stability: 1 }, misconceptions: { fv1: 2 } };
+  assert.equal(selectItem("c1", unitState, content, { random: () => 0 }).id, "i3");
+});

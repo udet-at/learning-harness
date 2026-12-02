@@ -1,26 +1,33 @@
 # learning-harness
 
-Harness für interaktive Lern-Artefakte: eigenständige HTML-Dateien, die Verständnis vermitteln, abprüfen und über verteilte Wiederholung festigen. Sie laufen als Claude-Artefakt, als Datei offline im Browser oder ausgeliefert von einem eigenen Server.
+A harness for interactive learning artifacts: self-contained HTML files that build understanding, test it and consolidate it through spaced repetition. They run as a Claude artifact, as a file opened offline in a browser, or served by your own server.
 
-Stand: früher Prototyp. Die Spezifikation entsteht im Harness-Entwurf (Claude-Dokument), dieses Repo setzt sie schrittweise um.
+Status: early prototype. The specification lives in the harness design document; this repository implements it step by step.
 
-## Inhalt
+## Contents
 
-| Pfad | Inhalt | Stand |
+| Path | What | Status |
 | --- | --- | --- |
-| `schemas/event.schema.json` | Ereignisformat des Lernprotokolls (englisch, gemeinsamer Vertrag mit dem Server) | fertig |
-| `runtime/src/events.js`, `ulid.js` | Ereignisse erzeugen, prüfen, sortieren | fertig, getestet |
-| `runtime/src/log-file.js` | Export und Import als Protokolldatei (`learning-log/1`, NDJSON) | fertig, getestet |
-| `runtime/src/storage/` | Speicherschnittstelle und Adapter: Speicher, Browser (IndexedDB), eigener Server, Claude-Datenbank | Speicher und Server getestet, Browser und Claude noch im echten Umfeld zu prüfen |
-| `docs/server-prompt.md` | Prompt zum Bau des Servers in einem FastAPI-Projekt | fertig |
-| `schemas/content.schema.json` | Inhaltspaket | folgt |
-| Prüf-Engine, FSRS, Lern-Chat, Bausteine, Build-Skript | | folgt |
+| `schemas/event.schema.json` | Learning log event format (shared contract with the server) | done |
+| `schemas/content.schema.json` | Content package: course, concepts, skills, contexts, chapters, items | done |
+| `runtime/src/events.js`, `ulid.js` | Create, validate and order events | done, tested |
+| `runtime/src/log-file.js` | Export and import as a log file (`learning-log/1`, NDJSON) | done, tested |
+| `runtime/src/storage/` | Storage interface and adapters: memory, browser (IndexedDB), own server, Claude database | memory and server tested; browser and Claude still to verify in their real environment |
+| `runtime/src/fsrs.js` | FSRS-5 scheduler core | done, tested |
+| `runtime/src/state.js` | Derives bookmark, concept and skill state, due list from the log | done, tested |
+| `runtime/src/select-item.js` | Chooses the next item for a due concept | done, tested |
+| `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
+| UI, blocks, practice generators, learning chat, build script, skill | | next |
 
-## Grundsätze
+## Principles
 
-- Gespeichert wird nur ein Lernprotokoll aus unveränderlichen Ereignissen. Lesezeichen, Lernstand und Wiederholungsplan werden daraus berechnet.
-- Die Runtime hat keine Abhängigkeiten zur Laufzeit und braucht keinen Build-Schritt für die Entwicklung.
-- Alles, was zum Server geht, ist englisch benannt.
+- Understanding over terminology. Items test whether you can explain, predict and transfer.
+- Only an append-only log of events is stored. Bookmark, learning state and schedule are always derived from it.
+- No runtime dependencies, no build step needed during development.
+
+## Using it
+
+Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP). The Claude skill for creating artifacts will live in `skill/` and can be uploaded from that ZIP.
 
 ## Tests
 
