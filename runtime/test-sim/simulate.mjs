@@ -24,6 +24,7 @@ const content = JSON.parse(readFileSync(contentPath, "utf8"));
 const html = resolve(arg("html", `dist/${content.course.id}-${content.course.version}.html`));
 const only = arg("persona", null);
 // The misconception persona holds one firm misconception of the course (default: the harness test's).
+const REVIEW_CAP = 15; // REVIEW_ROUND_MAX in src/ui/app.js
 const MISCONCEPTION = arg("misconception", "gleiche-kraft");
 PERSONAS.misconception.misconception = MISCONCEPTION;
 // --shots <dir>: phone screenshots of every screen the novice sees on day 0, for the learner review.
@@ -272,7 +273,20 @@ function analyse(report, events) {
   const dayZero = deriveState(events.filter((e) => Date.parse(e.time) < START + DAY), content, START + DAY - 1);
   report.dayZeroMax = Math.max(0, ...[...dayZero.units.values()].map((u) => u.card?.stability ?? 0));
   report.reviewDays = report.days.filter((d) => d.due).length;
-  report.maxPerDay = Math.max(0, ...report.days.map((d) => d.due ?? 0));
+  // Size of each review round: units actually worked per day (the app caps a round at 15). A meaning
+  // question right after a practice task belongs to that task. The due count is the backlog, reported apart.
+  const perDay = new Map();
+  let prev = null;
+  for (const e of [...events].sort((a, b) => Date.parse(a.time) - Date.parse(b.time))) {
+    const day = Math.floor((Date.parse(e.time) - START) / DAY);
+    if (day >= 1 && (e.type === "practice.completed" || (e.type === "item.answered" && !e.data.pretest && prev !== "practice.completed")))
+      perDay.set(day, (perDay.get(day) ?? 0) + 1);
+    if (e.type === "item.answered" || e.type === "practice.completed") prev = e.type;
+  }
+  report.maxPerDay = Math.max(0, ...perDay.values());
+  report.maxBacklog = Math.max(0, ...report.days.map((d) => d.due ?? 0));
+  const lastWeek = report.days.filter((d) => d.day > DAYS - 7).map((d) => d.due ?? 0);
+  report.backlogShrinks = report.maxBacklog <= REVIEW_CAP || Math.max(0, ...lastWeek) < report.maxBacklog;
   report.accuracy = reviews.length ? Math.round((100 * reviews.filter((e) => e.data.correct).length) / reviews.length) : null;
   report.units = Object.fromEntries([...state.units].filter(([id]) => !id.startsWith("bridge:")).map(([id, u]) => [id, {
     introduced: u.introduced,
@@ -301,7 +315,8 @@ for (const [name, persona] of Object.entries(PERSONAS)) {
   check(name, "all chapters completed", r.chapters === content.chapters.length, `${r.chapters}/${content.chapters.length}`);
   check(name, "every concept and skill scheduled", Object.values(r.units).every((u) => u.introduced) && Object.keys(r.units).length >= content.concepts.length, JSON.stringify(Object.keys(r.units)));
   check(name, "after the first lesson no stability above 4 days", r.dayZeroMax <= 4, `max ${Math.round(r.dayZeroMax * 10) / 10}`);
-  check(name, "review rounds stay short (at most 15 per day)", r.maxPerDay <= 15, `max ${r.maxPerDay}`);
+  check(name, "review rounds stay short (at most 15 per day)", r.maxPerDay <= REVIEW_CAP, `max ${r.maxPerDay}`);
+  check(name, "the backlog of due units does not keep growing", r.backlogShrinks, `peak ${r.maxBacklog}`);
 }
 await browser.close();
 
@@ -315,10 +330,10 @@ if (r.misconception) {
 }
 
 console.log(`\nSimulated learners, ${DAYS} days, ${content.course.id} ${content.course.version}\n`);
-console.log("persona        review items  review days  max/day  accuracy  stability (days) per unit");
+console.log("persona        review items  review days  max/day  backlog  accuracy  stability (days) per unit");
 for (const [name, x] of Object.entries(results)) {
   const stab = Object.entries(x.units).map(([k, u]) => `${k}=${u.stabilityDays}`).join(" ");
-  console.log(`${name.padEnd(14)} ${String(x.reviewItems).padStart(12)}  ${String(x.reviewDays).padStart(11)}  ${String(x.maxPerDay).padStart(7)}  ${String(x.accuracy ?? "-").padStart(7)}%  ${stab}`);
+  console.log(`${name.padEnd(14)} ${String(x.reviewItems).padStart(12)}  ${String(x.reviewDays).padStart(11)}  ${String(x.maxPerDay).padStart(7)}  ${String(x.maxBacklog).padStart(7)}  ${String(x.accuracy ?? "-").padStart(7)}%  ${stab}`);
 }
 console.log("");
 for (const c of checks) console.log(`${c.ok ? "ok  " : "FAIL"} ${c.persona}: ${c.name}${c.ok ? "" : ` (${c.detail})`}`);
