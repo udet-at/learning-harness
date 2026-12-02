@@ -2,7 +2,7 @@
  "schema": "learning-harness/content/1",
  "course": {
   "id": "harness-test",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "title": "Hebel verstehen (Harness-Test)",
   "goal": "Du kannst erklären und vorhersagen, wann ein Hebel kippt, und warum ein langer Hebel Kraft spart, aber keine Arbeit.",
   "language": "de",
