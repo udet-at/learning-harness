@@ -17,7 +17,8 @@ export function isSupported(item) {
   return !["experiment", "unsupported"].includes(itemKind(item));
 }
 
-// onDone(result) is called after the result was logged and the learner pressed "next".
+// onDone(result) is called once the answer is logged. Items never render their own "next" button:
+// navigation lives in the screen's bottom bar, so there is exactly one "next" in one place.
 export function renderItem(ctx, item, { mode = "review", onDone }) {
   const { t } = ctx;
   const root = h("section", { class: "item" });
@@ -35,9 +36,8 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
       delete result.grade;
     }
     await ctx.log(type, result);
-    const next = h("button", { class: "primary", onclick: () => { next.remove(); onDone?.(result); } }, t.next);
-    footer.append(next);
     footer.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+    onDone?.(result);
   };
 
   const askConfidence = (onPick) => {
@@ -54,7 +54,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
   else if (kind === "explanation") renderExplanation();
   else {
     body.append(h("p", { class: "muted" }, t.unsupported));
-    footer.append(h("button", { onclick: () => onDone?.(null) }, t.skip));
+    queueMicrotask(() => onDone?.(null));
   }
   return root;
 

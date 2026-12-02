@@ -66,8 +66,35 @@ export async function startApp({ root, content, store, llm = null }) {
 
   const header = h("header", { class: "top" });
   const main = h("main");
-  clear(root).append(header, main);
+  // One bottom bar for all navigation: "back" on the left, the single "next" on the right.
+  const backBtn = h("button", { class: "nav-back" }, t.back);
+  const nextBtn = h("button", { class: "primary nav-next" }, t.next);
+  const bar = h("nav", { class: "bottom", hidden: true }, backBtn, nextBtn);
+  let onBack = null;
+  let onNext = null;
+  backBtn.addEventListener("click", () => onBack?.());
+  nextBtn.addEventListener("click", () => {
+    if (nextBtn.disabled || !onNext) return;
+    nextBtn.disabled = true; // no double steps
+    onNext();
+  });
+  ctx.nav = {
+    set({ back = null, next = null, label = t.next, enabled = false } = {}) {
+      onBack = back;
+      onNext = next;
+      bar.hidden = !back && !next;
+      backBtn.hidden = !back;
+      nextBtn.hidden = !next;
+      nextBtn.textContent = label;
+      nextBtn.disabled = !enabled;
+    },
+    enable() {
+      nextBtn.disabled = false;
+    },
+  };
+  clear(root).append(header, main, bar);
   const show = (screen, ...args) => {
+    ctx.nav.set();
     clear(main).append(screen(...args));
     scrollTo?.(0, 0);
   };
@@ -181,20 +208,26 @@ export async function startApp({ root, content, store, llm = null }) {
 
   function chapterScreen(chapter, startBlock = null) {
     const el = h("div", { class: "screen" }, h("h1", {}, chapter.title));
-    const slot = h("div");
-    const footer = h("div", { class: "chapter-footer" });
     const progress = h("p", { class: "muted small" });
-    el.append(progress, slot, footer);
+    const slot = h("div");
+    el.append(progress, slot);
+    const nav = ctx.nav;
 
     const opened = ctx.events.some((e) => e.type === "block.opened" && e.data.chapter === chapter.id);
     const pretest = opened ? [] : content.items.filter((i) => i.pretest && i.concepts.some((c) => chapter.concepts.includes(c)) && isSupported(i));
     let blockIndex = Math.max(0, chapter.blocks.findIndex((b) => b.id === startBlock));
 
+    // A test item: "next" stays disabled until the answer is logged.
+    const ask = (intro, item, mode, then) => {
+      clear(slot).append(h("p", { class: "muted" }, intro), renderItem(ctx, item, { mode, onDone: (result) => { nav.set({ next: () => then(result), enabled: true }); } }));
+      nav.set({ next: () => {}, enabled: false });
+      scrollTo?.(0, 0);
+    };
+
     const runPretest = (i = 0) => {
       if (i >= pretest.length) return runBlock();
-      clear(footer);
       progress.textContent = "";
-      clear(slot).append(h("p", { class: "muted" }, t.pretestIntro), renderItem(ctx, pretest[i], { mode: "pretest", onDone: () => runPretest(i + 1) }));
+      ask(t.pretestIntro, pretest[i], "pretest", () => runPretest(i + 1));
     };
 
     const runBlock = () => {
@@ -203,17 +236,17 @@ export async function startApp({ root, content, store, llm = null }) {
       progress.textContent = t.progress(blockIndex + 1, chapter.blocks.length);
       ctx.currentSection = { chapter: chapter.id, block: block.id };
       ctx.log("block.opened", { chapter: chapter.id, block: block.id });
-      clear(footer);
-      const next = h("button", { class: "primary", disabled: true, onclick: () => { blockIndex++; runBlock(); } }, t.next);
-      const back = blockIndex > 0 ? h("button", { onclick: () => { blockIndex--; runBlock(); } }, t.back) : null;
-      clear(slot).append(renderBlock(ctx, block, chapter, { onDone: () => (next.disabled = false) }));
-      footer.append(h("div", { class: "row" }, back, next));
+      nav.set({
+        back: blockIndex > 0 ? () => { blockIndex--; runBlock(); } : null,
+        next: () => { blockIndex++; runBlock(); },
+        enabled: false,
+      });
+      clear(slot).append(renderBlock(ctx, block, chapter, { onDone: () => nav.enable() }));
       scrollTo?.(0, 0);
     };
 
     // Checkpoint: two to three items of different types per concept; a failed concept gets one more variant.
     const runCheckpoint = () => {
-      clear(footer);
       progress.textContent = t.checkpoint;
       const queue = [];
       for (const conceptId of chapter.concepts) for (let n = 0; n < 2; n++) queue.push({ conceptId, track: "concept" });
@@ -229,27 +262,25 @@ export async function startApp({ root, content, store, llm = null }) {
         });
         if (!item) return step();
         asked.add(item.id);
-        clear(slot).append(h("p", { class: "muted" }, t.checkpointIntro), renderItem(ctx, item, {
-          mode: "checkpoint",
-          onDone: (result) => {
-            if (result?.grade === "again" && !retried.has(unitId)) {
-              retried.add(unitId);
-              queue.push(next); // a new variant later in the same session
-            }
-            step();
-          },
-        }));
+        ask(t.checkpointIntro, item, "checkpoint", (result) => {
+          if (result?.grade === "again" && !retried.has(unitId)) {
+            retried.add(unitId);
+            queue.push(next); // a new variant later in the same session
+          }
+          step();
+        });
       };
       step();
     };
 
     const finishChapter = async () => {
       await ctx.log("chapter.completed", { chapter: chapter.id });
+      progress.textContent = "";
       clear(slot).append(h("p", { class: "feedback ok" }, t.chapterFinished));
       const nextChapter = content.chapters[content.chapters.indexOf(chapter) + 1];
-      clear(footer).append(h("div", { class: "row" },
-        h("button", { onclick: () => show(home) }, t.home),
-        nextChapter ? h("button", { class: "primary", onclick: () => show(chapterScreen, nextChapter) }, nextChapter.title) : null));
+      nextChapter
+        ? nav.set({ next: () => show(chapterScreen, nextChapter), label: `${t.next}: ${nextChapter.title}`, enabled: true })
+        : nav.set({ next: () => show(home), label: t.home, enabled: true });
     };
 
     queueMicrotask(() => runPretest());
@@ -262,21 +293,25 @@ export async function startApp({ root, content, store, llm = null }) {
     const el = h("div", { class: "screen" }, h("h1", {}, t.review(dueUnits().length)));
     const slot = h("div");
     el.append(slot);
+    const nav = ctx.nav;
     const skills = new Map((content.skills ?? []).map((s) => [s.id, s]));
     let count = 0;
     const done = new Set();
+    const present = (...nodes) => {
+      clear(slot).append(...nodes.filter(Boolean));
+      nav.set({ next: step, enabled: false });
+      scrollTo?.(0, 0);
+    };
     const step = () => {
       const unitId = dueUnits().find((id) => !done.has(id));
       if (!unitId || count >= REVIEW_ROUND_MAX) {
-        clear(slot).append(h("p", { class: "feedback ok" }, t.reviewFinished), h("button", { class: "primary", onclick: () => show(home) }, t.home));
+        clear(slot).append(h("p", { class: "feedback ok" }, t.reviewFinished));
+        nav.set({ next: () => show(home), label: t.home, enabled: true });
         return;
       }
       done.add(unitId);
       count++;
-      if (skills.has(unitId)) {
-        clear(slot).append(renderPractice(ctx, skills.get(unitId), { mode: "review", onDone: step }));
-        return;
-      }
+      if (skills.has(unitId)) return present(renderPractice(ctx, skills.get(unitId), { mode: "review", onDone: () => nav.enable() }));
       const bridge = unitId.startsWith(BRIDGE_PREFIX);
       const conceptId = bridge ? unitId.slice(BRIDGE_PREFIX.length) : unitId;
       const item = selectItem(conceptId, ctx.state.units.get(unitId), content, {
@@ -284,8 +319,7 @@ export async function startApp({ root, content, store, llm = null }) {
         eligible: (i) => isSupported(i) && i.concepts.every(introduced), // integration items once all parts are introduced
       });
       if (!item) return step();
-      const label = bridge ? h("p", { class: "muted small" }, t.bridge) : null;
-      clear(slot).append(...[label, renderItem(ctx, item, { mode: "review", onDone: step })].filter(Boolean));
+      present(bridge ? h("p", { class: "muted small" }, t.bridge) : null, renderItem(ctx, item, { mode: "review", onDone: () => nav.enable() }));
     };
     queueMicrotask(step);
     return el;

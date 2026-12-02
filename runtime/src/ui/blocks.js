@@ -1,5 +1,5 @@
 // Chapter building blocks. Each renderer returns an element and calls onDone when the block may be left.
-import { h, clear } from "./dom.js";
+import { h } from "./dom.js";
 import { renderMarkdown } from "./markdown.js";
 import { renderItem, isSupported } from "./items.js";
 import { renderPractice } from "./practice-view.js";
@@ -51,15 +51,14 @@ const RENDERERS = {
     queueMicrotask(onDone);
   },
 
+  // Items of a scenario appear one below the other as each is answered; no inner "next" button.
   scenario(ctx, block, chapter, el, onDone) {
     el.append(h("div", { class: "prose scenario", html: renderMarkdown(block.text) }));
     const items = (block.items ?? []).map((id) => ctx.content.items.find((i) => i.id === id)).filter((i) => i && isSupported(i));
-    const slot = h("div");
-    el.append(slot);
     let index = 0;
     const next = () => {
       if (index >= items.length) return onDone();
-      clear(slot).append(renderItem(ctx, items[index++], { mode: "checkpoint", onDone: next }));
+      el.append(renderItem(ctx, items[index++], { mode: "checkpoint", onDone: next }));
     };
     next();
   },

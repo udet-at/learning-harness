@@ -26,10 +26,11 @@ export function renderPractice(ctx, skill, { mode = "learn", onDone }) {
   const updateStatus = () => {
     status.textContent = run.mastered ? (mode === "learn" ? t.mastered : "") : t.streak(run.streak, MASTERY_STREAK);
   };
-  let left = false;
-  const leave = () => {
-    if (left) return;
-    left = true;
+  // The screen's "next" button is released after the first problem the learner solved (in review: the one problem).
+  let released = false;
+  const release = () => {
+    if (released) return;
+    released = true;
     onDone?.();
   };
 
@@ -81,7 +82,7 @@ export function renderPractice(ctx, skill, { mode = "learn", onDone }) {
         },
       }, t.hint);
       queueMicrotask(() => input.focus({ preventScroll: true }));
-      return h("li", { class: "step active" }, h("label", {}, step.prompt, step.unit ? ` [${step.unit}]` : ""), h("div", { class: "row" }, input, h("button", { class: "primary", onclick: submit }, t.check), hintBtn), feedback);
+      return h("li", { class: "step active" }, h("label", {}, step.prompt), h("div", { class: "row" }, input, h("button", { class: "primary", onclick: submit }, t.check), hintBtn), feedback);
     };
 
     const finished = async () => {
@@ -110,14 +111,10 @@ export function renderPractice(ctx, skill, { mode = "learn", onDone }) {
     }
   };
 
-  // In a chapter, the chapter's own "next" button is released on mastery or when the learner
-  // chooses to practise later; the series can still go on.
   const afterTask = (footer, cleared = false) => {
     if (cleared) clear(footer);
-    if (mode === "review") return footer.append(h("button", { class: "primary", onclick: leave }, t.next));
-    if (run.mastered) leave();
-    const later = left ? null : h("button", { onclick: () => { later.remove(); leave(); } }, t.practiceLater);
-    footer.append(h("div", { class: "row" }, h("button", { class: run.mastered ? "" : "primary", onclick: startTask }, t.newProblem), later));
+    release();
+    if (mode === "learn") footer.append(h("button", { onclick: startTask }, t.newProblem));
   };
 
   updateStatus();

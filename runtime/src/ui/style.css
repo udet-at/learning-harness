@@ -69,4 +69,7 @@ input[type="text"] { width: auto; flex: 1 1 8rem; min-height: 44px; }
 .term { border-bottom: 1px dotted var(--muted); cursor: pointer; }
 .bridge-term { color: var(--muted); font-style: italic; }
 .walkthrough li { margin: .6rem 0; }
-.chapter-footer { margin-top: 1rem; }
+nav.bottom { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; gap: .5rem;
+  padding: .6rem 0 calc(.6rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); margin-top: 1.5rem; }
+nav.bottom[hidden] { display: none; }
+nav.bottom .nav-next { margin-left: auto; min-width: 7rem; }
