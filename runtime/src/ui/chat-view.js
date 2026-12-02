@@ -8,7 +8,7 @@ export function chatSection(ctx) {
   const { t } = ctx;
   const chat = ctx.llm;
   const log = h("div", { class: "chat-log" });
-  const input = h("textarea", { rows: 1, placeholder: t.chatPlaceholder, "aria-label": t.chatPlaceholder });
+  const input = h("textarea", { rows: 1, enterkeyhint: "enter", placeholder: t.chatPlaceholder, "aria-label": t.chatPlaceholder });
   const sendBtn = h("button", { class: "primary" }, t.send);
   const status = h("p", { class: "muted small chat-status" });
   const exam = h("p", { class: "muted small chat-exam", hidden: true }, t.chatExamMode);
@@ -74,7 +74,9 @@ export function chatSection(ctx) {
   };
   sendBtn.addEventListener("click", send);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
+    // On phones and tablets Enter makes a new line and the button sends; with a keyboard Enter sends, Shift+Enter breaks.
+    const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+    if (e.key === "Enter" && !e.shiftKey && !touch && !e.isComposing) {
       e.preventDefault();
       send();
     }
