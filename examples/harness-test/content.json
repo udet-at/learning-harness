@@ -228,7 +228,10 @@
        }
       ],
       "caption": "Gleiche Kraft, weiter außen angefasst: erst bei 0,3 m reicht das Drehmoment."
-     }
+     },
+     "concepts": [
+      "drehmoment"
+     ]
     },
     {
      "id": "k1-wippe",
@@ -250,6 +253,10 @@
      },
      "items": [
       "exp-wippe-weniger"
+     ],
+     "concepts": [
+      "drehmoment",
+      "hebelarm"
      ]
     },
     {
@@ -278,7 +285,10 @@
        "fast keine"
       ]
      ],
-     "text": "Du drückst jedes Mal gleich fest. Nur der Abstand zu den Scharnieren ändert sich."
+     "text": "Du drückst jedes Mal gleich fest. Nur der Abstand zu den Scharnieren ändert sich.",
+     "concepts": [
+      "drehmoment"
+     ]
     },
     {
      "id": "k1-richtung",
@@ -318,7 +328,10 @@
       ],
       "interval": 1900,
       "caption": "Gleiche Kraft, gleiche Stelle: je schräger der Zug, desto kürzer der Hebelarm (blau). Bei 45° reicht es schon nicht mehr."
-     }
+     },
+     "concepts": [
+      "hebelarm"
+     ]
     },
     {
      "id": "k1-szenario",
@@ -377,7 +390,10 @@
       ],
       "interval": 1900,
       "caption": "Das Kind wiegt etwa 300 N, der Erwachsene etwa 600 N. Er rückt von 3 m auf 1 m an die Mitte heran."
-     }
+     },
+     "concepts": [
+      "gleichgewicht"
+     ]
     },
     {
      "id": "k2-ablauf",
@@ -424,7 +440,10 @@
        }
       }
      },
-     "text": "Links sitzt jemand, der 200 N wiegt, 1,5 m von der Mitte. Rechts setzt sich jemand 2 m von der Mitte hin. Wie viel muss diese Person wiegen, damit die Wippe ruht?"
+     "text": "Links sitzt jemand, der 200 N wiegt, 1,5 m von der Mitte. Rechts setzt sich jemand 2 m von der Mitte hin. Wie viel muss diese Person wiegen, damit die Wippe ruht?",
+     "concepts": [
+      "gleichgewicht"
+     ]
     },
     {
      "id": "k2-uebung",
@@ -460,7 +479,10 @@
       ],
       "interval": 1800,
       "caption": "Kurz anfassen: 120 N, kurzer Weg. Lang anfassen: 30 N, viermal so langer Weg."
-     }
+     },
+     "concepts": [
+      "goldene-regel"
+     ]
     },
     {
      "id": "k2-schluessel",
@@ -476,6 +498,9 @@
      "items": [
       "exp-schluessel-40",
       "exp-schluessel-weg"
+     ],
+     "concepts": [
+      "goldene-regel"
      ]
     }
    ]

@@ -127,3 +127,60 @@ export function annotateBridgeTerms(ctx, el, chapter) {
     }
   }
 }
+
+// After a wrong answer: the section that teaches the item's concept, to reread right there (no navigation,
+// so a test or review round is not lost). Blocks can name their concepts; otherwise the chapter's
+// explaining blocks that mention the concept win.
+const READABLE = new Set(["explanation", "walkthrough", "comparison", "simulation"]);
+
+// One best section per concept of the item; the concept of the misconception just shown comes first.
+export function findReadings(ctx, item, misconception) {
+  const { content } = ctx;
+  const owner = content.concepts.find((x) => (x.misconceptions ?? []).some((m) => m.id === misconception))?.id;
+  const ids = [...new Set([owner, ...item.concepts].filter((id) => id && item.concepts.includes(id)))];
+  const found = [];
+  for (const id of ids) {
+    const concept = content.concepts.find((x) => x.id === id);
+    const words = [concept?.title, ...(concept?.bridge?.terms ?? []).map((t) => t.local)].filter(Boolean).map((w) => w.toLowerCase());
+    let best = null;
+    for (const chapter of content.chapters) {
+      for (const block of chapter.blocks) {
+        if (!READABLE.has(block.type)) continue;
+        if (!chapter.concepts.includes(id) && !block.concepts?.includes(id)) continue;
+        const text = `${block.title ?? ""} ${block.text ?? ""}`.toLowerCase();
+        const score = (block.concepts?.includes(id) ? 4 : 0) + (words.some((w) => text.includes(w)) ? 2 : 0) + (block.type === "explanation" ? 1 : 0);
+        if (!best || score > best.score) best = { chapter, block, score };
+      }
+    }
+    if (best && !found.some((f) => f.block === best.block)) found.push(best);
+  }
+  return found.slice(0, 2);
+}
+
+export function readingLinks(ctx, item, misconception) {
+  const list = findReadings(ctx, item, misconception).map((f) => readingLink(ctx, f));
+  return list.length ? h("div", { class: "reading-links" }, list) : null;
+}
+
+function readingLink(ctx, { chapter, block }) {
+  const body = h("div", { class: "reading" });
+  const details = h("details", { class: "reading-link" },
+    h("summary", {}, `📖 ${ctx.t.reread}: ${block.title ?? chapter.title}`), body);
+  details.addEventListener("toggle", () => {
+    if (!details.open || body.firstChild) return;
+    if (block.text) body.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
+    if (block.type === "comparison") {
+      const head = h("tr", {}, (block.columns ?? []).map((x) => h("th", {}, x)));
+      const rows = (block.rows ?? []).map((r) => h("tr", {}, r.map((cell) => h("td", { html: renderMarkdown(cell) }))));
+      body.append(h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, head), h("tbody", {}, rows))));
+    }
+    if (block.type === "walkthrough") {
+      // the figure plays the steps' states one after another
+      const sequence = (block.steps ?? []).map((s) => s.state).filter(Boolean);
+      if (block.figure) body.append(mountSimulation(ctx, { ...block.figure, sequence }, { interactive: false }).el);
+      body.append(h("ol", { class: "walkthrough" }, (block.steps ?? []).map((s) => h("li", {}, s.title ? h("strong", {}, s.title) : null, h("div", { class: "prose", html: renderMarkdown(s.text) })))));
+    } else if (block.figure) body.append(figure(ctx, block.figure).el);
+    if (block.type === "simulation") body.append(mountSimulation(ctx, { module: block.module, params: block.params }, { interactive: true }).el);
+  });
+  return details;
+}

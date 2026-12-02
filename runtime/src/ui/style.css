@@ -120,3 +120,6 @@ details.chat-setup[open] { color: var(--fg); }
     display: flex; flex-direction: column; }
   body.chat-docked .chat-log { flex: 1; }
 }
+details.reading-link { margin: .6rem 0; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); }
+details.reading-link summary { cursor: pointer; padding: .6rem .8rem; color: var(--accent); font-weight: 500; min-height: 44px; }
+details.reading-link .reading { padding: 0 .8rem .6rem; }

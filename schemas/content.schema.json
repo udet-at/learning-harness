@@ -389,6 +389,13 @@
               "caption": {
                 "description": "simulation: caption under the simulation.",
                 "type": "string"
+              },
+              "concepts": {
+                "description": "Concepts this block teaches; used to point a learner here after a wrong answer (\"read again\"). Optional: otherwise the chapter's blocks that mention the concept are used.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/id"
+                }
               }
             },
             "additionalProperties": false,

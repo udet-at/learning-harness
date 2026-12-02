@@ -121,6 +121,9 @@ def validate(content, path=None):
                 errors.append(f"chapter {ch['id']}: unknown skill {s}")
         for b in ch["blocks"]:
             where = f"chapter {ch['id']} block {b['id']}"
+            for cid in b.get("concepts", []):
+                if cid not in concepts:
+                    errors.append(f"{where}: unknown concept {cid}")
             for i in b.get("items", []):
                 if i not in items:
                     errors.append(f"{where}: unknown item {i}")

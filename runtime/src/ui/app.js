@@ -2,7 +2,7 @@
 import { h, clear, append } from "./dom.js";
 import { strings } from "./i18n.js";
 import { renderMarkdown } from "./markdown.js";
-import { renderBlock } from "./blocks.js";
+import { renderBlock, readingLinks } from "./blocks.js";
 import { renderItem, isSupported } from "./items.js";
 import { renderPractice } from "./practice-view.js";
 import { createEvent } from "../events.js";
@@ -63,6 +63,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     },
   };
   ctx.state = deriveState(ctx.events, content);
+  ctx.readingLinks = (item, misconception) => readingLinks(ctx, item, misconception);
   ctx.llm = chatAdapter ? createChat(ctx, chatAdapter) : null;
   await ctx.log("session.started", { environment: store.kind === "claude" ? "claude" : location.protocol === "file:" ? "file" : "web", adapter: store.kind });
   addEventListener("pagehide", () => store.append([createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type: "session.ended", data: {} })]));
@@ -96,8 +97,15 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     },
   };
   clear(root).append(header, main, bar);
+  // The page decides which chat conversation is shown.
+  const setPage = (page) => {
+    ctx.page = page;
+    ctx.chatEl?.refresh();
+  };
   const show = (screen, ...args) => {
     ctx.nav.set();
+    setPage(screen.name);
+    ctx.currentSection = null; // chapter screens set it per block
     clear(main).append(screen(...args));
     if (ctx.llm) main.append(chatSection(ctx)); // the chat sits below every screen
     scrollTo?.(0, 0);
@@ -254,6 +262,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
 
     // A test item: "next" stays disabled until the answer is logged.
     const ask = (intro, item, mode, then) => {
+      setPage(`item:${item.id}`);
       clear(slot).append(h("p", { class: "muted" }, intro), renderItem(ctx, item, { mode, onDone: (result) => { nav.set({ next: () => then(result), enabled: true }); } }));
       nav.set({ next: () => {}, enabled: false });
       scrollTo?.(0, 0);
@@ -270,6 +279,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       const block = chapter.blocks[blockIndex];
       progress.textContent = t.progress(blockIndex + 1, chapter.blocks.length);
       ctx.currentSection = { chapter: chapter.id, block: block.id };
+      setPage(`${chapter.id}/${block.id}`);
       ctx.log("block.opened", { chapter: chapter.id, block: block.id });
       nav.set({
         back: blockIndex > 0 ? () => { blockIndex--; runBlock(); } : null,
@@ -346,6 +356,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       }
       done.add(unitId);
       count++;
+      if (skills.has(unitId)) setPage(`practice:${unitId}`);
       if (skills.has(unitId)) return present(renderPractice(ctx, skills.get(unitId), { mode: "review", onDone: () => nav.enable() }));
       const bridge = unitId.startsWith(BRIDGE_PREFIX);
       const conceptId = bridge ? unitId.slice(BRIDGE_PREFIX.length) : unitId;
@@ -354,6 +365,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
         eligible: (i) => isSupported(i) && i.concepts.every(introduced), // integration items once all parts are introduced
       });
       if (!item) return step();
+      setPage(`item:${item.id}`);
       present(bridge ? h("p", { class: "muted small" }, t.bridge) : null, renderItem(ctx, item, { mode: "review", onDone: () => nav.enable() }));
     };
     queueMicrotask(step);

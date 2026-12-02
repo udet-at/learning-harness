@@ -47,6 +47,10 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
     }
     if (ctx.openItem === item) ctx.openItem = null;
     await ctx.log(type, result);
+    if (mode !== "pretest" && result.correct === false) {
+      const link = ctx.readingLinks?.(item, result.misconception); // reread the sections that teach it, right here
+      if (link) footer.append(link);
+    }
     footer.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     onDone?.(result);
   };

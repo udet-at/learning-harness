@@ -40,9 +40,21 @@ export async function selectChatAdapter({ course, store, serverUrl, token, setti
   return null;
 }
 
+// One conversation per page (a chapter section, an item, a screen): the learner sees and the model gets only
+// that page's history, while the context (course, learning state, current section) is always complete.
+// Histories are rebuilt from the log, so a page shows its conversation again after a reload.
 export function createChat(ctx, adapter) {
   const chatId = ulid();
-  const history = [];
+  const histories = new Map();
+  for (const e of ctx.events ?? []) {
+    if (e.type !== "chat.message" || !e.data.page) continue;
+    if (!histories.has(e.data.page)) histories.set(e.data.page, []);
+    histories.get(e.data.page).push({ role: e.data.role, content: e.data.text });
+  }
+  const historyFor = (page = ctx.page ?? "home") => {
+    if (!histories.has(page)) histories.set(page, []);
+    return histories.get(page);
+  };
   let external = null;
 
   const conceptsNow = () => {
@@ -53,10 +65,12 @@ export function createChat(ctx, adapter) {
 
   return {
     adapter,
-    history,
+    historyFor,
     async send(text, { onText, onTool, signal } = {}) {
       const concepts = conceptsNow();
-      await ctx.log("chat.message", { chat: chatId, role: "user", text, section: section(), concepts, openItem: ctx.openItem?.id });
+      const page = ctx.page ?? "home";
+      const history = historyFor(page);
+      await ctx.log("chat.message", { chat: chatId, page, role: "user", text, section: section(), concepts, openItem: ctx.openItem?.id });
       history.push({ role: "user", content: text });
       external ??= await adapter.externalTools().catch(() => []);
       const tools = adapter.runsCourseTools ? [] : [...courseTools(ctx), ...external];
@@ -72,7 +86,7 @@ export function createChat(ctx, adapter) {
           signal,
         });
         history.push({ role: "assistant", content: result.text });
-        await ctx.log("chat.message", { chat: chatId, role: "assistant", text: result.text, section: section(), concepts, toolCalls: result.toolCalls, model: result.model });
+        await ctx.log("chat.message", { chat: chatId, page, role: "assistant", text: result.text, section: section(), concepts, toolCalls: result.toolCalls, model: result.model });
         return result;
       } catch (error) {
         history.pop();

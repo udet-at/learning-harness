@@ -28,12 +28,18 @@ export function chatSection(ctx) {
     h("div", { class: "chat-title" }, h("strong", {}, `💬 ${t.chat}`), " ", h("span", { class: "muted small" }, chat.adapter.label), dockBtn),
     log, exam, h("div", { class: "chat-input" }, input, sendBtn), status);
   let controller = null;
+  let el_refresh = null;
 
   const entry = (role, text) =>
     role === "user"
       ? h("p", { class: "chat-q" }, h("span", { class: "muted" }, `${t.you}: `), text)
       : h("div", { class: "chat-a prose", html: renderMarkdown(text) });
-  for (const m of chat.history) log.append(entry(m.role, m.content));
+  // Shows the conversation of the page that is open now.
+  el_refresh = () => {
+    clear(log);
+    for (const m of chat.historyFor(ctx.page)) log.append(entry(m.role, m.content));
+    status.textContent = "";
+  };
 
   // grows with the text, never taller than needed
   const fit = () => {
@@ -85,6 +91,8 @@ export function chatSection(ctx) {
     el.scrollIntoView({ behavior: "smooth", block: "end" });
     input.focus({ preventScroll: true });
   };
+  el.refresh = () => el_refresh();
+  el.refresh();
   ctx.chatEl = el;
   return el;
 }

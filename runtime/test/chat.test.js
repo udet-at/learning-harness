@@ -81,3 +81,27 @@ test("AI assessments only keep known criteria", () => {
   const r = parseAssessment('Sure: {"criteriaMet": ["a", "zz"], "feedback": "gut"}', [{ id: "a" }, { id: "b" }]);
   assert.deepEqual(r.criteriaMet, ["a"]);
 });
+
+test("each page has its own conversation, rebuilt from the log; the context stays complete", async () => {
+  const { createChat } = await import("../src/chat/chat.js");
+  const content = { course: { id: "c", language: "de" }, concepts: [], chapters: [{ id: "k1", title: "K1", concepts: [], blocks: [{ id: "b1", type: "explanation", text: "x" }] }], items: [], contexts: [] };
+  const logged = [];
+  const ctx = {
+    content, settings: {}, state: { units: new Map(), due: [], completedChapters: new Set() }, openItem: null,
+    events: [{ type: "chat.message", data: { page: "k1/b1", role: "user", text: "alt" } }, { type: "chat.message", data: { page: "k1/b1", role: "assistant", text: "antwort" } }],
+    log: async (type, data) => logged.push({ type, data }),
+  };
+  const sent = [];
+  const adapter = { runsCourseTools: true, externalTools: async () => [], send: async (req) => (sent.push(req), { text: `re: ${req.history.at(-1).content}` }) };
+  const chat = createChat(ctx, adapter);
+  assert.equal(chat.historyFor("k1/b1").length, 2, "history comes back from the log");
+  ctx.page = "item:x";
+  ctx.currentSection = { chapter: "k1", block: "b1" };
+  await chat.send("frage zur aufgabe");
+  assert.deepEqual(sent[0].history.map((m) => m.content), ["frage zur aufgabe"], "no other page's history");
+  assert.ok(sent[0].context.section, "the context still has the section");
+  ctx.page = "k1/b1";
+  await chat.send("neu");
+  assert.deepEqual(sent[1].history.map((m) => m.content), ["alt", "antwort", "neu"]);
+  assert.ok(logged.every((e) => e.data.page), "every message is logged with its page");
+});

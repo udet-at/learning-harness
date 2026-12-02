@@ -1,7 +1,7 @@
 // Runtime UI strings. The course language picks the table; English is the fallback.
 const STRINGS = {
   de: {
-    home: "Übersicht", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", replay: "↻ Animation nochmal", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
+    home: "Übersicht", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", reread: "Nachlesen", replay: "↻ Animation nochmal", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
     continue: "Weiter", review: (n) => `Wiederholen: ${n} ${n === 1 ? "Frage" : "Fragen"}`, noReview: "Gerade ist nichts fällig.",
     chapters: "Kapitel", chapterDone: "abgeschlossen", overview: "Lernstand",
     pretestIntro: "Bevor es losgeht: Was vermutest du? Raten ist ausdrücklich erwünscht, das zählt nicht.",
@@ -54,7 +54,7 @@ const STRINGS = {
     llmActive: (label) => `Lern-Chat aktiv: ${label}`, aiFeedback: "Einschätzung der KI (du kannst widersprechen):",
   },
   en: {
-    home: "Overview", settings: "Settings", back: "Back", next: "Next", nextStep: "Next step", replay: "↻ Play again", simCheck: "Check", simSolution: "This works:", done: "Done", start: "Start",
+    home: "Overview", settings: "Settings", back: "Back", next: "Next", nextStep: "Next step", reread: "Read again", replay: "↻ Play again", simCheck: "Check", simSolution: "This works:", done: "Done", start: "Start",
     continue: "Continue reading", review: (n) => `Review: ${n} due`, noReview: "Nothing is due right now.",
     chapters: "Chapters", chapterDone: "completed", overview: "Learning state",
     pretestIntro: "Before you start: what do you expect? Guessing is welcome, it does not count.",

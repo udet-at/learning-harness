@@ -61,7 +61,7 @@ Rules:
   - `tool` `{"name": "...", "input": {...}, "summary": "..."}`: a tool call the server ran
   - `done` `{"model": "...", "text": "..."}`: end; `text` (optional) is the complete answer
   - `error` `{"message": "..."}`
-  `instruction` is the teaching role and `context` the current section, concepts and learner state, both built by the runtime (runtime/src/chat/prompt.js). Put them into the system message as `instruction + "\n\nContext (JSON):\n" + JSON.stringify(context)`. `history` is a list of `{role, content}`.
+  `instruction` is the teaching role and `context` the current section, concepts and learner state, both built by the runtime (runtime/src/chat/prompt.js). Put them into the system message as `instruction + "\n\nContext (JSON):\n" + JSON.stringify(context)`. `history` is a list of `{role, content}`: the conversation of the page the learner is on (each chapter section, item or screen has its own); the context is always complete.
 - `POST /api/v1/courses/{course}/assess`, body `{item: <item id>, answer, rubric: [{id, text}]}`; look the item up in content.json for prompt and model answer -> `{criteriaMet, feedback, grade}`: grades a free-text explanation per rubric criterion, judging the mechanism, not the terminology.
 
 Behaviour:
