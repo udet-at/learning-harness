@@ -38,7 +38,8 @@
         "practice.completed",
         "concept.reset",
         "log.imported",
-        "chat.message"
+        "chat.message",
+        "event.voided"
       ]
     },
     "confidence": { "enum": ["sure", "unsure", "guessed"] },

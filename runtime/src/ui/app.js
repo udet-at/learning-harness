@@ -1,0 +1,325 @@
+// Runtime shell: start-up, screens (overview, chapter, review, learning state, settings) and logging.
+import { h, clear } from "./dom.js";
+import { strings } from "./i18n.js";
+import { renderMarkdown } from "./markdown.js";
+import { renderBlock } from "./blocks.js";
+import { renderItem, isSupported } from "./items.js";
+import { renderPractice } from "./practice-view.js";
+import { createEvent } from "../events.js";
+import { deriveState, BRIDGE_PREFIX } from "../state.js";
+import { selectItem } from "../select-item.js";
+import { readAll, exportLog, importLog } from "../storage/store.js";
+import { ulid } from "../ulid.js";
+
+const DAY = 86400000;
+const REVIEW_ROUND_MAX = 15;
+const key = (name, course) => `learning-harness:${name}${course ? `:${course}` : ""}`;
+
+function kvGet(name, fallback = null) {
+  try {
+    return globalThis.localStorage?.getItem(name) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function kvSet(name, value) {
+  try {
+    globalThis.localStorage?.setItem(name, value);
+  } catch {
+    /* storage may be unavailable (private mode, sandbox) */
+  }
+}
+
+export function isSafariLike(nav = globalThis.navigator) {
+  const ua = nav?.userAgent ?? "";
+  const iOS = /iPad|iPhone|iPod/.test(ua) || (nav?.platform === "MacIntel" && nav?.maxTouchPoints > 1);
+  return iOS || (/Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|Android/.test(ua));
+}
+
+export async function startApp({ root, content, store, llm = null }) {
+  const course = content.course;
+  const t = strings(course.language);
+  document.documentElement.lang = course.language;
+  document.title = course.title;
+
+  let device = kvGet(key("device"));
+  if (!device) kvSet(key("device"), (device = ulid()));
+  const settings = JSON.parse(kvGet(key("settings", course.id), "{}"));
+  settings.dual ??= Boolean(course.bridgeLanguage);
+
+  const ctx = {
+    t, content, store, llm, settings, device, session: ulid(), events: await readAll(store), state: null, seenTerms: new Set(),
+    async log(type, data) {
+      const event = createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type, data });
+      ctx.events.push(event);
+      ctx.state = deriveState(ctx.events, content);
+      await store.append([event]);
+      return event;
+    },
+    saveSettings() {
+      kvSet(key("settings", course.id), JSON.stringify(settings));
+    },
+  };
+  ctx.state = deriveState(ctx.events, content);
+  await ctx.log("session.started", { environment: store.kind === "claude" ? "claude" : location.protocol === "file:" ? "file" : "web", adapter: store.kind });
+  addEventListener("pagehide", () => store.append([createEvent({ course: course.id, courseVersion: course.version, device, session: ctx.session, type: "session.ended", data: {} })]));
+
+  const header = h("header", { class: "top" });
+  const main = h("main");
+  clear(root).append(header, main);
+  const show = (screen, ...args) => {
+    clear(main).append(screen(...args));
+    scrollTo?.(0, 0);
+  };
+  const nav = () =>
+    clear(header).append(
+      h("button", { class: "title", onclick: () => show(home) }, course.title),
+      h("button", { class: "icon", "aria-label": t.settings, title: t.settings, onclick: () => show(settingsScreen) }, "⚙"),
+    );
+  nav();
+  show(home);
+  return ctx;
+
+  // ---------- screens ----------
+
+  function home() {
+    const el = h("div", { class: "screen" });
+    el.append(...banners());
+    el.append(h("p", { class: "goal" }, course.goal));
+    const due = dueUnits();
+    el.append(
+      due.length
+        ? h("button", { class: "primary big", onclick: () => show(reviewScreen) }, t.review(due.length))
+        : h("p", { class: "muted" }, t.noReview),
+    );
+    const target = resumeTarget();
+    if (target) el.append(h("button", { class: due.length ? "big" : "primary big", onclick: () => show(chapterScreen, target.chapter, target.block) }, `${ctx.state.bookmark ? t.continue : t.start}: ${target.chapter.title}`));
+    el.append(
+      h("h2", {}, t.chapters),
+      h("ul", { class: "chapters" }, content.chapters.map((c) =>
+        h("li", {}, h("button", { class: "chapter-link", onclick: () => show(chapterScreen, c) }, c.title, ctx.state.completedChapters.has(c.id) ? h("span", { class: "badge" }, `✓ ${t.chapterDone}`) : null)))),
+      h("button", { class: "link", onclick: () => show(overviewScreen) }, t.overview),
+    );
+    return el;
+  }
+
+  function banners() {
+    const list = [];
+    const safe = store.kind === "claude" || store.kind === "server";
+    if (store.kind === "browser" && isSafariLike() && !kvGet(key("safari-dismissed", course.id))) {
+      const box = h("div", { class: "banner warn" },
+        h("strong", {}, t.safariTitle), h("p", {}, t.safariText), h("ul", {}, t.safariAlternatives.map((a) => h("li", {}, a))),
+        h("button", { onclick: () => { kvSet(key("safari-dismissed", course.id), "1"); box.remove(); } }, t.dismiss));
+      list.push(box);
+    }
+    if (store.kind === "memory") list.push(h("div", { class: "banner warn" }, t.memoryWarning, " ", exportButton()));
+    const lastExport = Number(kvGet(key("last-export", course.id), 0));
+    const learned = ctx.events.some((e) => e.type === "item.answered" || e.type === "practice.completed");
+    if (!safe && learned && Date.now() - lastExport > 7 * DAY) list.push(h("div", { class: "banner" }, t.exportReminder, " ", exportButton()));
+    if (!safe && !learned) list.push(h("div", { class: "banner" }, t.importOffer, " ", importButton()));
+    if (!ctx.llm) list.push(h("p", { class: "muted small" }, t.noLlm));
+    return list;
+  }
+
+  function exportButton() {
+    return h("button", {
+      onclick: async () => {
+        const text = await exportLog(store, course.id);
+        const url = URL.createObjectURL(new Blob([text], { type: "application/x-ndjson" }));
+        const a = h("a", { href: url, download: `${course.id}-${new Date().toISOString().slice(0, 10)}.learning-log.ndjson` });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        kvSet(key("last-export", course.id), String(Date.now()));
+      },
+    }, t.exportLog);
+  }
+
+  function importButton() {
+    const input = h("input", {
+      type: "file", accept: ".ndjson,.jsonl,.json,.txt,application/x-ndjson", hidden: true,
+      onchange: async () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const { accepted, duplicates } = await importLog(store, await file.text(), course.id);
+        await ctx.log("log.imported", { source: file.name, count: accepted });
+        ctx.events = await readAll(store);
+        ctx.state = deriveState(ctx.events, content);
+        alert(t.imported(accepted, duplicates));
+        show(home);
+      },
+    });
+    return h("span", {}, input, h("button", { onclick: () => input.click() }, t.importLog));
+  }
+
+  // Bookmark, falling back to the nearest section that still exists after content changes.
+  function resumeTarget() {
+    const bm = ctx.state.bookmark;
+    const chapter = content.chapters.find((c) => c.id === bm?.chapter);
+    if (chapter && !ctx.state.completedChapters.has(chapter.id)) {
+      return { chapter, block: chapter.blocks.some((b) => b.id === bm.block) ? bm.block : null };
+    }
+    const open = content.chapters.find((c) => !ctx.state.completedChapters.has(c.id));
+    return open ? { chapter: open, block: null } : null;
+  }
+
+  function dueUnits() {
+    return ctx.state.due.filter((id) => ctx.settings.dual || !id.startsWith(BRIDGE_PREFIX));
+  }
+
+  function misconceptionText(id) {
+    for (const c of content.concepts) for (const m of c.misconceptions ?? []) if (m.id === id) return m.text;
+    return id;
+  }
+
+  function introduced(id) {
+    return Boolean(ctx.state.units.get(id)?.introduced);
+  }
+
+  // ---------- chapter ----------
+
+  function chapterScreen(chapter, startBlock = null) {
+    const el = h("div", { class: "screen" }, h("h1", {}, chapter.title));
+    const slot = h("div");
+    const footer = h("div", { class: "chapter-footer" });
+    const progress = h("p", { class: "muted small" });
+    el.append(progress, slot, footer);
+
+    const opened = ctx.events.some((e) => e.type === "block.opened" && e.data.chapter === chapter.id);
+    const pretest = opened ? [] : content.items.filter((i) => i.pretest && i.concepts.some((c) => chapter.concepts.includes(c)) && isSupported(i));
+    let blockIndex = Math.max(0, chapter.blocks.findIndex((b) => b.id === startBlock));
+
+    const runPretest = (i = 0) => {
+      if (i >= pretest.length) return runBlock();
+      clear(footer);
+      progress.textContent = "";
+      clear(slot).append(h("p", { class: "muted" }, t.pretestIntro), renderItem(ctx, pretest[i], { mode: "pretest", onDone: () => runPretest(i + 1) }));
+    };
+
+    const runBlock = () => {
+      if (blockIndex >= chapter.blocks.length) return runCheckpoint();
+      const block = chapter.blocks[blockIndex];
+      progress.textContent = t.progress(blockIndex + 1, chapter.blocks.length);
+      ctx.currentSection = { chapter: chapter.id, block: block.id };
+      ctx.log("block.opened", { chapter: chapter.id, block: block.id });
+      clear(footer);
+      const next = h("button", { class: "primary", disabled: true, onclick: () => { blockIndex++; runBlock(); } }, t.next);
+      const back = blockIndex > 0 ? h("button", { onclick: () => { blockIndex--; runBlock(); } }, t.back) : null;
+      clear(slot).append(renderBlock(ctx, block, chapter, { onDone: () => (next.disabled = false) }));
+      footer.append(h("div", { class: "row" }, back, next));
+      scrollTo?.(0, 0);
+    };
+
+    // Checkpoint: two to three items of different types per concept; a failed concept gets one more variant.
+    const runCheckpoint = () => {
+      clear(footer);
+      progress.textContent = t.checkpoint;
+      const queue = [];
+      for (const conceptId of chapter.concepts) for (let n = 0; n < 2; n++) queue.push({ conceptId, track: "concept" });
+      if (ctx.settings.dual) for (const conceptId of chapter.concepts) queue.push({ conceptId, track: "bridge" });
+      const retried = new Set();
+      const asked = new Set();
+      const step = () => {
+        const next = queue.shift();
+        if (!next) return finishChapter();
+        const unitId = next.track === "bridge" ? BRIDGE_PREFIX + next.conceptId : next.conceptId;
+        const item = selectItem(next.conceptId, ctx.state.units.get(unitId), content, {
+          track: next.track, eligible: (i) => isSupported(i) && !asked.has(i.id) && i.concepts.every((c) => chapter.concepts.includes(c) || introduced(c)),
+        });
+        if (!item) return step();
+        asked.add(item.id);
+        clear(slot).append(h("p", { class: "muted" }, t.checkpointIntro), renderItem(ctx, item, {
+          mode: "checkpoint",
+          onDone: (result) => {
+            if (result?.grade === "again" && !retried.has(unitId)) {
+              retried.add(unitId);
+              queue.push(next); // a new variant later in the same session
+            }
+            step();
+          },
+        }));
+      };
+      step();
+    };
+
+    const finishChapter = async () => {
+      await ctx.log("chapter.completed", { chapter: chapter.id });
+      clear(slot).append(h("p", { class: "feedback ok" }, t.chapterFinished));
+      const nextChapter = content.chapters[content.chapters.indexOf(chapter) + 1];
+      clear(footer).append(h("div", { class: "row" },
+        h("button", { onclick: () => show(home) }, t.home),
+        nextChapter ? h("button", { class: "primary", onclick: () => show(chapterScreen, nextChapter) }, nextChapter.title) : null));
+    };
+
+    queueMicrotask(() => runPretest());
+    return el;
+  }
+
+  // ---------- review ----------
+
+  function reviewScreen() {
+    const el = h("div", { class: "screen" }, h("h1", {}, t.review(dueUnits().length)));
+    const slot = h("div");
+    el.append(slot);
+    const skills = new Map((content.skills ?? []).map((s) => [s.id, s]));
+    let count = 0;
+    const done = new Set();
+    const step = () => {
+      const unitId = dueUnits().find((id) => !done.has(id));
+      if (!unitId || count >= REVIEW_ROUND_MAX) {
+        clear(slot).append(h("p", { class: "feedback ok" }, t.reviewFinished), h("button", { class: "primary", onclick: () => show(home) }, t.home));
+        return;
+      }
+      done.add(unitId);
+      count++;
+      if (skills.has(unitId)) {
+        clear(slot).append(renderPractice(ctx, skills.get(unitId), { mode: "review", onDone: step }));
+        return;
+      }
+      const bridge = unitId.startsWith(BRIDGE_PREFIX);
+      const conceptId = bridge ? unitId.slice(BRIDGE_PREFIX.length) : unitId;
+      const item = selectItem(conceptId, ctx.state.units.get(unitId), content, {
+        track: bridge ? "bridge" : "concept",
+        eligible: (i) => isSupported(i) && i.concepts.every(introduced), // integration items once all parts are introduced
+      });
+      if (!item) return step();
+      const label = bridge ? h("p", { class: "muted small" }, t.bridge) : null;
+      clear(slot).append(...[label, renderItem(ctx, item, { mode: "review", onDone: step })].filter(Boolean));
+    };
+    queueMicrotask(step);
+    return el;
+  }
+
+  // ---------- learning state ----------
+
+  function overviewScreen() {
+    const now = Date.now();
+    const rows = [...content.concepts.map((c) => ({ id: c.id, title: c.title ?? c.core })), ...(content.skills ?? []).map((s) => ({ id: s.id, title: s.title }))].map(({ id, title }) => {
+      const u = ctx.state.units.get(id);
+      const misconceptions = Object.entries(u?.misconceptions ?? {}).filter(([, n]) => n >= 2).map(([m]) => misconceptionText(m));
+      return h("li", { class: "concept-state" },
+        h("div", {}, title),
+        u?.introduced
+          ? h("div", { class: "muted small" }, `${t.stability}: ${t.days(u.card.stability)} · ${t.nextDue}: ${t.days((u.due - now) / DAY)}`)
+          : h("div", { class: "muted small" }, t.notYet),
+        misconceptions.map((m) => h("div", { class: "small warn-text" }, `${t.recurring}: ${m}`)));
+    });
+    return h("div", { class: "screen" }, h("h1", {}, t.overview), h("ul", { class: "concepts" }, rows));
+  }
+
+  // ---------- settings ----------
+
+  function settingsScreen() {
+    const el = h("div", { class: "screen" }, h("h1", {}, t.settings));
+    el.append(h("h2", {}, t.storage), h("p", {}, t.storageKinds[store.kind] ?? store.kind), h("div", { class: "row" }, exportButton(), importButton()));
+    if (store.kind === "browser" && isSafariLike()) el.append(h("div", { class: "banner warn" }, h("strong", {}, t.safariTitle), h("ul", {}, t.safariAlternatives.map((a) => h("li", {}, a)))));
+    if (course.bridgeLanguage) {
+      const box = h("input", { type: "checkbox", checked: settings.dual, onchange: () => { settings.dual = box.checked; ctx.saveSettings(); } });
+      el.append(h("h2", {}, t.bridge), h("label", { class: "criterion" }, box, " ", t.dualMode));
+    }
+    if (!ctx.llm) el.append(h("p", { class: "muted small" }, t.noLlm));
+    el.append(h("p", { class: "muted small" }, `${course.id} ${course.version}`));
+    return el;
+  }
+}

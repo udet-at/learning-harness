@@ -16,8 +16,13 @@ Status: early prototype. The specification lives in the harness design document;
 | `runtime/src/fsrs.js` | FSRS-5 scheduler core | done, tested |
 | `runtime/src/state.js` | Derives bookmark, concept and skill state, due list from the log | done, tested |
 | `runtime/src/select-item.js` | Chooses the next item for a due concept | done, tested |
+| `runtime/src/grading.js`, `practice.js`, `generators/` | Grade table, practice flow (worked example, fading, step checks, hint ladder, mastery), problem generators | done, tested |
+| `runtime/src/ui/` | Mobile-first UI: chapters with pretest and checkpoint, review rounds, practice, learning state, settings, Safari warning, export/import, dual mode | first version, driven end to end in a phone browser |
+| `scripts/validate.py` | Checks a content package: schema, references, quality rules of the spec | done |
+| `scripts/build.py` | Bundles runtime, styles and content into one offline HTML file | done |
+| `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
-| UI, blocks, practice generators, learning chat, build script, skill | | next |
+| Learning chat, simulation and concept-map blocks, code sandbox, skill | | next |
 
 ## Principles
 
@@ -28,6 +33,24 @@ Status: early prototype. The specification lives in the harness design document;
 ## Using it
 
 Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP). The Claude skill for creating artifacts will live in `skill/` and can be uploaded from that ZIP.
+
+## Building an artifact
+
+```
+python3 scripts/validate.py examples/harness-test/content.json
+python3 scripts/build.py examples/harness-test/content.json      # -> dist/harness-test-0.1.0.html
+```
+
+The result is a single HTML file without external requests. Open it directly, send it via a messenger, publish it as a Claude artifact or serve it from your own server.
+
+## Development
+
+```
+python3 -m http.server            # from the repository root
+# open http://localhost:8000/runtime/dev.html?content=/examples/harness-test/content.json
+```
+
+The runtime is plain ES modules without dependencies; `dev.html` loads them directly, no build needed.
 
 ## Tests
 

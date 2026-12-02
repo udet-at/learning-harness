@@ -85,3 +85,16 @@ test("item selection targets a recurring misconception", () => {
   const unitState = { history: [], card: { stability: 1 }, misconceptions: { fv1: 2 } };
   assert.equal(selectItem("c1", unitState, content, { random: () => 0 }).id, "i3");
 });
+
+test("a voided answer is ignored when deriving state", () => {
+  const wrong = at(T0, "item.answered", { concepts: ["c1"], grade: "again", correct: false });
+  const events = [wrong, at(T0 + 1000, "event.voided", { target: wrong.id, reason: "mis-tap" })];
+  assert.equal(deriveState(events, content, T0).units.size, 0);
+});
+
+test("bridge answers run on their own track", () => {
+  const events = [at(T0, "item.answered", { concepts: ["c1"], taskType: "bridge", grade: "again", correct: false })];
+  const state = deriveState(events, content, T0);
+  assert.ok(state.units.has("bridge:c1"));
+  assert.ok(!state.units.has("c1"));
+});

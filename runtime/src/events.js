@@ -13,6 +13,7 @@ export const KNOWN_TYPES = new Set([
   "concept.reset",
   "log.imported",
   "chat.message",
+  "event.voided", // data: { target: <event id>, reason? } — corrections without rewriting the log
 ]);
 
 const TYPE_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;

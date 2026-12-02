@@ -1,0 +1,201 @@
+// Renders one item and reports the result. Modes: "pretest" (no confidence, does not count),
+// "checkpoint" and "review" (confidence before uncovering, hint and second try, grading).
+import { h, clear } from "./dom.js";
+import { renderMarkdown } from "./markdown.js";
+import { gradeAnswer, gradeRubric } from "../grading.js";
+import { shuffle } from "../random.js";
+
+export function itemKind(item) {
+  if (item.check) return "experiment"; // needs a simulation module
+  if (item.order?.length) return "order";
+  if (item.options?.length) return "choice";
+  if (item.rubric?.length || item.modelAnswer) return "explanation";
+  return "unsupported";
+}
+
+export function isSupported(item) {
+  return !["experiment", "unsupported"].includes(itemKind(item));
+}
+
+// onDone(result) is called after the result was logged and the learner pressed "next".
+export function renderItem(ctx, item, { mode = "review", onDone }) {
+  const { t } = ctx;
+  const root = h("section", { class: "item" });
+  const started = Date.now();
+  const header = h("div", { class: "item-prompt", html: renderMarkdown(item.prompt) });
+  const body = h("div", { class: "item-body" });
+  const footer = h("div", { class: "item-footer" });
+  root.append(header, body, footer);
+
+  const base = { item: item.id, concepts: item.concepts, context: item.context, taskType: item.taskType };
+  const finish = async (type, data) => {
+    const result = { ...base, ...data, durationMs: Date.now() - started };
+    if (mode === "pretest") {
+      result.pretest = true;
+      delete result.grade;
+    }
+    await ctx.log(type, result);
+    const next = h("button", { class: "primary", onclick: () => { next.remove(); onDone?.(result); } }, t.next);
+    footer.append(next);
+    footer.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+  };
+
+  const askConfidence = (onPick) => {
+    if (mode === "pretest") return onPick(undefined);
+    clear(footer).append(
+      h("p", { class: "muted" }, t.howSure),
+      h("div", { class: "row" }, ["sure", "unsure", "guessed"].map((c) => h("button", { onclick: () => onPick(c) }, t[c]))),
+    );
+  };
+
+  const kind = itemKind(item);
+  if (kind === "choice") renderChoice();
+  else if (kind === "order") renderOrder();
+  else if (kind === "explanation") renderExplanation();
+  else {
+    body.append(h("p", { class: "muted" }, t.unsupported));
+    footer.append(h("button", { onclick: () => onDone?.(null) }, t.skip));
+  }
+  return root;
+
+  function feedbackBox(ok, ...content) {
+    return h("div", { class: `feedback ${ok ? "ok" : "bad"}` }, h("strong", {}, ok ? t.correct : t.wrong), " ", ...content);
+  }
+
+  function renderChoice() {
+    const options = shuffle(item.options.map((o, index) => ({ ...o, index })));
+    let attempts = 0;
+    let confidence;
+    let firstMisconception = null;
+    const answers = [];
+    const buttons = options.map((o) =>
+      h("button", { class: "option", onclick: () => pick(o) }, h("span", { html: renderMarkdown(o.text) })),
+    );
+    body.append(h("div", { class: "options" }, buttons));
+    const lock = () => buttons.forEach((b) => (b.disabled = true));
+
+    function pick(option) {
+      buttons.forEach((b, i) => b.classList.toggle("selected", options[i] === option));
+      const evaluate = (c) => {
+        if (attempts === 0) confidence = c;
+        attempts++;
+        answers.push(option.index);
+        const ok = Boolean(option.correct);
+        if (!ok && !firstMisconception) firstMisconception = option.misconception ?? null;
+        lock();
+        const btn = buttons[options.indexOf(option)];
+        btn.classList.add(ok ? "right" : "wrong");
+        const right = options.find((o) => o.correct);
+        // A confident error gets the full explanation right away; others get a hint and a second try.
+        const secondTry = !ok && attempts === 1 && mode !== "pretest" && confidence !== "sure" && options.length > 2;
+        clear(footer);
+        footer.append(feedbackBox(ok, h("span", { html: renderMarkdown(option.feedback) })));
+        if (secondTry) {
+          if (item.hints?.[0]) footer.append(h("p", { class: "hint" }, `${t.hint}: `, item.hints[0]));
+          footer.append(
+            h("button", {
+              class: "primary",
+              onclick: () => {
+                buttons.forEach((b, i) => (b.disabled = i === options.indexOf(option)));
+                buttons.forEach((b) => b.classList.remove("selected"));
+                clear(footer);
+              },
+            }, t.tryAgain),
+          );
+          return;
+        }
+        if (!ok && right) {
+          buttons[options.indexOf(right)].classList.add("right");
+          footer.append(
+            h("div", { class: "feedback reveal" }, h("p", {}, confidence === "sure" ? t.detailed : t.solutionWas), h("div", { html: renderMarkdown(right.feedback) })),
+          );
+        }
+        const data = {
+          answer: answers, correct: ok, firstTry: attempts === 1 && ok, attempts, hintsUsed: attempts > 1 && item.hints?.[0] ? 1 : 0,
+          confidence, misconception: firstMisconception ?? undefined,
+        };
+        finish("item.answered", { ...data, grade: gradeAnswer({ ...data, durationMs: Date.now() - started, taskType: item.taskType }) });
+      };
+      if (attempts === 0) askConfidence(evaluate);
+      else evaluate(confidence);
+    }
+  }
+
+  function renderOrder() {
+    const pool = shuffle(item.order.map((text, index) => ({ text, index })));
+    let chosen = [];
+    let attempts = 0;
+    let confidence;
+    const list = h("ol", { class: "order-chosen" });
+    const poolEl = h("div", { class: "options" });
+    body.append(h("p", { class: "muted" }, t.orderPrompt), list, poolEl);
+
+    const draw = () => {
+      clear(list).append(...chosen.map((s) => h("li", {}, s.text)));
+      clear(poolEl).append(
+        ...pool.filter((s) => !chosen.includes(s)).map((s) => h("button", { class: "option", onclick: () => { chosen.push(s); draw(); } }, s.text)),
+      );
+      clear(footer);
+      if (chosen.length) footer.append(h("button", { onclick: () => { chosen = []; draw(); } }, t.reset));
+      if (chosen.length === pool.length) {
+        footer.append(h("button", { class: "primary", onclick: () => (attempts === 0 ? askConfidence(check) : check(confidence)) }, t.check));
+      }
+    };
+    const check = (c) => {
+      if (attempts === 0) confidence = c;
+      attempts++;
+      const ok = chosen.every((s, i) => s.index === i);
+      [...list.children].forEach((li, i) => li.classList.add(chosen[i].index === i ? "right" : "wrong"));
+      clear(poolEl);
+      clear(footer);
+      if (!ok && attempts === 1 && mode !== "pretest" && confidence !== "sure") {
+        footer.append(feedbackBox(false, item.hints?.[0] ?? ""));
+        footer.append(h("button", { class: "primary", onclick: () => { chosen = []; draw(); } }, t.tryAgain));
+        return;
+      }
+      footer.append(feedbackBox(ok));
+      if (!ok) footer.append(h("div", { class: "feedback reveal" }, h("p", {}, t.solutionWas), h("ol", {}, item.order.map((s) => h("li", {}, s)))));
+      const data = { answer: chosen.map((s) => s.index), correct: ok, firstTry: ok && attempts === 1, attempts, hintsUsed: attempts > 1 ? 1 : 0, confidence };
+      finish("item.answered", { ...data, grade: gradeAnswer({ ...data, taskType: item.taskType }) });
+    };
+    draw();
+  }
+
+  function renderExplanation() {
+    const area = h("textarea", { rows: 5, placeholder: t.yourAnswer, "aria-label": t.yourAnswer });
+    body.append(area);
+    const reveal = h("button", { class: "primary", onclick: () => showRubric() }, t.showModel);
+    footer.append(reveal);
+
+    async function showRubric() {
+      area.readOnly = true;
+      clear(footer);
+      if (item.modelAnswer) body.append(h("div", { class: "model-answer", html: renderMarkdown(item.modelAnswer) }));
+      const rubric = item.rubric ?? [];
+      // An LLM (if configured) pre-ticks the criteria; the learner can disagree, their choice counts.
+      let suggestion = null;
+      if (ctx.llm?.assess && mode !== "pretest" && area.value.trim()) {
+        suggestion = await ctx.llm.assess({ item, answer: area.value, rubric }).catch(() => null);
+        if (suggestion?.feedback) body.append(h("div", { class: "feedback" }, suggestion.feedback));
+      }
+      const boxes = rubric.map((r) => {
+        const box = h("input", { type: "checkbox", checked: suggestion?.criteriaMet?.includes(r.id) ?? false });
+        return { r, box, el: h("label", { class: "criterion" }, box, " ", r.text) };
+      });
+      if (boxes.length) body.append(h("p", { class: "muted" }, t.rubricPrompt), ...boxes.map((b) => b.el));
+      footer.append(
+        h("button", {
+          class: "primary",
+          onclick: () => {
+            const met = boxes.filter((b) => b.box.checked).map((b) => b.r.id);
+            boxes.forEach((b) => (b.box.disabled = true));
+            finish("explanation.self_assessed", {
+              freeText: area.value, criteriaMet: met, criteriaTotal: rubric.length, aiCriteriaMet: suggestion?.criteriaMet,
+              correct: met.length === rubric.length, grade: gradeRubric(met.length, rubric.length),
+            });
+          },
+        }, t.submit),
+      );
+    }
+  }
+}

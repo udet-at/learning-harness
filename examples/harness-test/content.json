@@ -1,0 +1,877 @@
+{
+ "schema": "learning-harness/content/1",
+ "course": {
+  "id": "harness-test",
+  "version": "0.1.0",
+  "title": "Hebel verstehen (Harness-Test)",
+  "goal": "Du kannst erklären und vorhersagen, wann ein Hebel kippt, und warum ein langer Hebel Kraft spart, aber keine Arbeit.",
+  "language": "de",
+  "bridgeLanguage": "en"
+ },
+ "concepts": [
+  {
+   "id": "drehmoment",
+   "title": "Was dreht",
+   "core": "Was einen Hebel dreht, ist Kraft mal Abstand zur Drehachse, nicht die Kraft allein.",
+   "misconceptions": [
+    {
+     "id": "nur-kraft",
+     "text": "Die größere Kraft gewinnt immer, egal wo sie angreift."
+    }
+   ],
+   "bridge": {
+    "terms": [
+     {
+      "bridge": "torque",
+      "local": "Drehmoment"
+     },
+     {
+      "bridge": "pivot",
+      "local": "Drehachse"
+     }
+    ],
+    "core": "Torque is force times the perpendicular distance from the pivot.",
+    "quotes": [
+     "The longer the wrench, the more torque you can apply with the same force."
+    ]
+   }
+  },
+  {
+   "id": "hebelarm",
+   "title": "Welcher Abstand zählt",
+   "core": "Es zählt der senkrechte Abstand von der Drehachse zur Wirkungslinie der Kraft, nicht die Länge der Stange.",
+   "prerequisites": [
+    "drehmoment"
+   ],
+   "misconceptions": [
+    {
+     "id": "stangenlaenge",
+     "text": "Es zählt die Länge bis zum Angriffspunkt, egal in welche Richtung man zieht."
+    }
+   ],
+   "bridge": {
+    "terms": [
+     {
+      "bridge": "lever arm",
+      "local": "Hebelarm"
+     },
+     {
+      "bridge": "line of action",
+      "local": "Wirkungslinie"
+     }
+    ],
+    "core": "Only the perpendicular distance to the line of action counts.",
+    "quotes": [
+     "Pulling at an angle shortens the effective lever arm."
+    ]
+   }
+  },
+  {
+   "id": "gleichgewicht",
+   "title": "Gleichgewicht",
+   "core": "Ein Hebel bleibt in Ruhe, wenn die Drehmomente auf beiden Seiten gleich groß sind.",
+   "prerequisites": [
+    "drehmoment"
+   ],
+   "misconceptions": [
+    {
+     "id": "gleiche-kraft",
+     "text": "Gleichgewicht heißt, dass auf beiden Seiten gleich große Kräfte wirken."
+    }
+   ],
+   "bridge": {
+    "terms": [
+     {
+      "bridge": "equilibrium",
+      "local": "Gleichgewicht"
+     }
+    ],
+    "core": "A lever is in equilibrium when the clockwise and counterclockwise torques cancel.",
+    "quotes": [
+     "In equilibrium, the net torque about the pivot is zero."
+    ]
+   }
+  },
+  {
+   "id": "goldene-regel",
+   "title": "Kraft gegen Weg",
+   "core": "Ein Hebel spart Kraft, aber keine Arbeit: Was man an Kraft spart, legt man an Weg drauf.",
+   "prerequisites": [
+    "gleichgewicht"
+   ],
+   "misconceptions": [
+    {
+     "id": "kraft-geschenkt",
+     "text": "Mit einem langen Hebel bekommt man Kraft geschenkt, ohne etwas dafür zu geben."
+    }
+   ],
+   "bridge": {
+    "terms": [
+     {
+      "bridge": "mechanical advantage",
+      "local": "Kraftersparnis"
+     },
+     {
+      "bridge": "work",
+      "local": "Arbeit"
+     }
+    ],
+    "core": "A lever trades force for distance; the work stays the same.",
+    "quotes": [
+     "There is no free lunch: mechanical advantage is paid for with distance."
+    ]
+   }
+  }
+ ],
+ "skills": [
+  {
+   "id": "hebel-rechnen",
+   "title": "Gleichgewicht am Hebel berechnen",
+   "concepts": [
+    "drehmoment",
+    "gleichgewicht"
+   ],
+   "generator": {
+    "module": "lever-balance",
+    "params": {
+     "maxArm": 6,
+     "maxFactor": 12
+    }
+   },
+   "errorRules": [
+    {
+     "id": "added-instead",
+     "text": "Du hast Kraft und Abstand addiert. Das Drehmoment ist ihr Produkt: doppelter Abstand, doppelte Wirkung.",
+     "misconception": "nur-kraft"
+    },
+    {
+     "id": "force-only",
+     "text": "Das ist nur die Kraft. Für die Drehwirkung zählt der Abstand zur Achse mit.",
+     "misconception": "nur-kraft"
+    },
+    {
+     "id": "multiplied-instead",
+     "text": "Du hast mit dem rechten Arm multipliziert. Ein längerer Arm braucht weniger Kraft, also wird geteilt.",
+     "misconception": "gleiche-kraft"
+    },
+    {
+     "id": "inverse-ratio",
+     "text": "Das Verhältnis ist vertauscht: Auf der Seite mit dem längeren Arm reicht die kleinere Kraft.",
+     "misconception": "gleiche-kraft"
+    }
+   ]
+  }
+ ],
+ "contexts": [
+  {
+   "id": "wippe",
+   "text": "Wippe auf dem Spielplatz"
+  },
+  {
+   "id": "schraubenschluessel",
+   "text": "Schraubenschlüssel an einer festen Mutter"
+  },
+  {
+   "id": "tuer",
+   "text": "Tür, die man aufdrückt"
+  },
+  {
+   "id": "schubkarre",
+   "text": "Schubkarre mit Last"
+  },
+  {
+   "id": "flaschenoeffner",
+   "text": "Flaschenöffner am Kronkorken"
+  }
+ ],
+ "chapters": [
+  {
+   "id": "k1",
+   "title": "Was einen Hebel dreht",
+   "concepts": [
+    "drehmoment",
+    "hebelarm"
+   ],
+   "blocks": [
+    {
+     "id": "k1-erklaerung",
+     "type": "explanation",
+     "title": "Kraft allein reicht nicht",
+     "text": "Versuch, eine Tür ganz nah an den Scharnieren aufzudrücken. Es geht schwer, obwohl du genauso fest drückst wie sonst an der Klinke.\n\nDie Drehwirkung einer Kraft hängt von zwei Dingen ab: **wie stark** du drückst und **wie weit weg** von der Drehachse. Das Produkt aus beidem heißt Drehmoment.\n\n- doppelte Kraft, doppelte Drehwirkung\n- doppelter Abstand, ebenfalls doppelte Drehwirkung"
+    },
+    {
+     "id": "k1-vergleich",
+     "type": "comparison",
+     "title": "Gleiche Kraft, andere Wirkung",
+     "columns": [
+      "Wo du drückst",
+      "Abstand zur Achse",
+      "Drehwirkung"
+     ],
+     "rows": [
+      [
+       "an der Klinke",
+       "80 cm",
+       "groß"
+      ],
+      [
+       "in der Mitte",
+       "40 cm",
+       "halb so groß"
+      ],
+      [
+       "am Scharnier",
+       "fast 0",
+       "fast keine"
+      ]
+     ]
+    },
+    {
+     "id": "k1-richtung",
+     "type": "explanation",
+     "title": "Welcher Abstand zählt",
+     "text": "Ziehst du schräg an einem Schraubenschlüssel, wirkt er kürzer, als er ist. Es zählt nicht die Länge des Griffs, sondern der **senkrechte** Abstand von der Drehachse zur Linie, entlang der die Kraft wirkt, ihrer Wirkungslinie. Dieser Abstand heißt Hebelarm.\n\nZiehst du genau in Richtung der Achse, ist der Hebelarm null, und nichts dreht sich."
+    },
+    {
+     "id": "k1-szenario",
+     "type": "scenario",
+     "title": "Festgerostete Mutter",
+     "text": "Eine Mutter sitzt fest. Du hast einen kurzen Schlüssel, ein Stück Rohr und wenig Platz nach oben.",
+     "items": [
+      "k1-szenario-rohr"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "k2",
+   "title": "Gleichgewicht und der Preis der Kraft",
+   "concepts": [
+    "gleichgewicht",
+    "goldene-regel"
+   ],
+   "skills": [
+    "hebel-rechnen"
+   ],
+   "blocks": [
+    {
+     "id": "k2-gleichgewicht",
+     "type": "explanation",
+     "title": "Wann ein Hebel ruht",
+     "text": "Auf einer Wippe sitzt ein Kind mit 30 kg zwei Meter von der Mitte entfernt. Ein Erwachsener mit 60 kg kann es ausgleichen, wenn er nur einen Meter von der Mitte sitzt.\n\nEntscheidend sind nicht gleiche Kräfte, sondern gleiche Drehmomente: 30 · 2 = 60 · 1. Ist eine Seite größer, kippt der Hebel zu ihr."
+    },
+    {
+     "id": "k2-ablauf",
+     "type": "walkthrough",
+     "title": "Schritt für Schritt: eine Wippe ausgleichen",
+     "steps": [
+      {
+       "title": "Drehmoment links",
+       "text": "Kraft mal Hebelarm auf der bekannten Seite: 200 N · 1,5 m = 300 N·m."
+      },
+      {
+       "title": "Bedingung",
+       "text": "Im Gleichgewicht muss rechts ebenfalls 300 N·m wirken."
+      },
+      {
+       "title": "Auflösen",
+       "text": "Rechts sitzt man 2 m von der Mitte: Kraft = 300 N·m / 2 m = 150 N."
+      }
+     ]
+    },
+    {
+     "id": "k2-uebung",
+     "type": "practice",
+     "skill": "hebel-rechnen"
+    },
+    {
+     "id": "k2-preis",
+     "type": "explanation",
+     "title": "Kraft gegen Weg",
+     "text": "Mit einer Schubkarre hebst du eine schwere Last mit wenig Kraft. Dafür musst du die Griffe ein ganzes Stück weiter anheben, als die Last nach oben geht.\n\nDas ist die goldene Regel der Mechanik: Was du an Kraft sparst, legst du an Weg drauf. Kraft mal Weg, die Arbeit, bleibt gleich. Kraftersparnis gibt es nie umsonst."
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "dm-pre",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "tuer",
+   "taskType": "prediction",
+   "pretest": true,
+   "prompt": "Du drückst eine Tür einmal an der Klinke und einmal direkt neben den Scharnieren, jeweils gleich fest. Was passiert?",
+   "options": [
+    {
+     "text": "An der Klinke geht sie leichter auf.",
+     "correct": true,
+     "feedback": "Genau, weiter weg von der Achse hat dieselbe Kraft mehr Drehwirkung."
+    },
+    {
+     "text": "Beides geht gleich leicht, die Kraft ist ja gleich.",
+     "misconception": "nur-kraft",
+     "feedback": "Die Kraft ist gleich, aber nicht ihr Abstand zur Drehachse, und der zählt mit."
+    },
+    {
+     "text": "Neben den Scharnieren geht sie leichter auf.",
+     "feedback": "Dort ist der Abstand zur Achse am kleinsten, die Drehwirkung also auch."
+    }
+   ]
+  },
+  {
+   "id": "dm-wippe",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "wippe",
+   "taskType": "prediction",
+   "prompt": "Zwei gleich schwere Kinder sitzen auf einer Wippe. Eines rutscht weiter nach außen. Was passiert?",
+   "options": [
+    {
+     "text": "Die Wippe kippt zur Seite des Kindes, das nach außen gerutscht ist.",
+     "correct": true,
+     "feedback": "Richtig: gleiche Kraft, größerer Abstand, also größeres Drehmoment auf dieser Seite."
+    },
+    {
+     "text": "Nichts, beide sind gleich schwer.",
+     "misconception": "nur-kraft",
+     "feedback": "Gleich schwer heißt gleiche Kraft. Das Drehmoment hängt aber auch vom Abstand ab."
+    },
+    {
+     "text": "Die Wippe kippt zur anderen Seite.",
+     "feedback": "Das Kind weiter außen hat den größeren Abstand und damit das größere Drehmoment."
+    }
+   ],
+   "hints": [
+    "Was ändert sich, wenn nur der Abstand zur Mitte wächst?"
+   ]
+  },
+  {
+   "id": "dm-schluessel",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "transfer",
+   "prompt": "Eine Mutter sitzt fest. Was hilft am meisten, wenn du nicht fester ziehen kannst?",
+   "options": [
+    {
+     "text": "Den Schlüssel weiter außen am Griff anfassen oder verlängern.",
+     "correct": true,
+     "feedback": "Ja: mehr Abstand bei gleicher Kraft ergibt mehr Drehmoment."
+    },
+    {
+     "text": "Den Schlüssel näher an der Mutter anfassen, dort hat man mehr Gefühl.",
+     "feedback": "Näher an der Mutter wird der Abstand kleiner, die Drehwirkung sinkt."
+    },
+    {
+     "text": "Gar nichts, ohne mehr Kraft geht es nicht.",
+     "misconception": "nur-kraft",
+     "feedback": "Mehr Kraft ist nur ein Weg. Der Abstand zur Achse wirkt genauso stark."
+    }
+   ],
+   "hints": [
+    "Drehwirkung hängt von zwei Größen ab. Welche kannst du noch ändern?"
+   ]
+  },
+  {
+   "id": "dm-kette",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "flaschenoeffner",
+   "taskType": "causal_chain",
+   "prompt": "Warum geht ein Kronkorken mit dem Flaschenöffner leicht auf? Bringe die Schritte in die richtige Reihenfolge.",
+   "order": [
+    "Du drückst am langen Griff mit kleiner Kraft.",
+    "Der große Abstand zur Auflage macht daraus ein großes Drehmoment.",
+    "Am kurzen Ende entsteht dadurch eine große Kraft am Rand des Korkens.",
+    "Der Korken verbiegt sich und löst sich."
+   ],
+   "hints": [
+    "Beginne bei deiner Hand und ende beim Korken."
+   ]
+  },
+  {
+   "id": "dm-erklaeren",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "tuer",
+   "taskType": "explanation",
+   "prompt": "Erkläre jemandem, warum Türklinken auf der Seite gegenüber den Scharnieren sitzen.",
+   "rubric": [
+    {
+     "id": "abstand",
+     "text": "Der Abstand zur Drehachse (den Scharnieren) ist dort am größten."
+    },
+    {
+     "id": "produkt",
+     "text": "Die Drehwirkung hängt von Kraft und Abstand zusammen ab."
+    },
+    {
+     "id": "folge",
+     "text": "Deshalb reicht dort die kleinste Kraft, um die Tür zu öffnen."
+    }
+   ],
+   "modelAnswer": "Die Tür dreht sich um die Scharniere. Wie stark eine Kraft dreht, hängt davon ab, wie fest man drückt und wie weit weg von dieser Achse. Gegenüber den Scharnieren ist der Abstand am größten, also braucht man dort am wenigsten Kraft."
+  },
+  {
+   "id": "dm-bruecke",
+   "concepts": [
+    "drehmoment"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "bridge",
+   "prompt": "In einer englischen Anleitung steht: *„The longer the wrench, the more torque you can apply with the same force.“* Was sagt der Satz?",
+   "options": [
+    {
+     "text": "Ein längerer Schlüssel dreht bei gleicher Kraft stärker.",
+     "correct": true,
+     "feedback": "Genau. „Torque“ ist das Drehmoment."
+    },
+    {
+     "text": "Ein längerer Schlüssel braucht mehr Kraft.",
+     "feedback": "Umgekehrt: mehr Länge, mehr Drehwirkung bei gleicher Kraft."
+    },
+    {
+     "text": "Ein längerer Schlüssel ist stabiler.",
+     "feedback": "Um Stabilität geht es nicht, sondern um die Drehwirkung („torque“)."
+    }
+   ]
+  },
+  {
+   "id": "ha-pre",
+   "concepts": [
+    "hebelarm"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "prediction",
+   "pretest": true,
+   "prompt": "Du ziehst gleich fest am Ende eines Schraubenschlüssels, einmal senkrecht zum Griff und einmal schräg. Wann dreht er stärker?",
+   "options": [
+    {
+     "text": "Senkrecht zum Griff.",
+     "correct": true,
+     "feedback": "Richtig. Schräg ziehen verkürzt den wirksamen Abstand."
+    },
+    {
+     "text": "Gleich, die Kraft greift ja am selben Punkt an.",
+     "misconception": "stangenlaenge",
+     "feedback": "Der Punkt ist gleich, aber der senkrechte Abstand zur Wirkungslinie nicht."
+    },
+    {
+     "text": "Schräg, weil man sich dann besser abstützt.",
+     "feedback": "Abstützen hilft der Hand, nicht der Drehwirkung."
+    }
+   ]
+  },
+  {
+   "id": "ha-tuer",
+   "concepts": [
+    "hebelarm"
+   ],
+   "context": "tuer",
+   "taskType": "prediction",
+   "prompt": "Du drückst an der Klinke, aber genau in Richtung der Scharniere statt quer zur Tür. Was passiert?",
+   "options": [
+    {
+     "text": "Die Tür dreht sich nicht.",
+     "correct": true,
+     "feedback": "Richtig: Die Wirkungslinie läuft durch die Achse, der Hebelarm ist null."
+    },
+    {
+     "text": "Sie geht normal auf, die Klinke ist ja weit weg von den Scharnieren.",
+     "misconception": "stangenlaenge",
+     "feedback": "Der Abstand der Klinke zählt nicht, sondern der senkrechte Abstand zur Wirkungslinie, und der ist hier null."
+    },
+    {
+     "text": "Sie geht schwerer, aber sie geht auf.",
+     "feedback": "Ganz genau in Richtung der Achse gibt es gar keine Drehwirkung."
+    }
+   ],
+   "hints": [
+    "Wie weit ist die Linie, entlang der du drückst, von den Scharnieren entfernt?"
+   ]
+  },
+  {
+   "id": "ha-schubkarre",
+   "concepts": [
+    "hebelarm"
+   ],
+   "context": "schubkarre",
+   "taskType": "diagnosis",
+   "prompt": "Jemand sagt: *„Ob ich die Griffe der Schubkarre schräg oder gerade nach oben ziehe, ist egal, die Griffe sind ja gleich lang.“* Was stimmt daran nicht?",
+   "options": [
+    {
+     "text": "Schräg ziehen verkürzt den senkrechten Abstand zur Achse, man braucht mehr Kraft.",
+     "correct": true,
+     "feedback": "Genau, entscheidend ist der senkrechte Abstand zur Wirkungslinie."
+    },
+    {
+     "text": "Nichts, die Länge der Griffe bestimmt die Wirkung.",
+     "misconception": "stangenlaenge",
+     "feedback": "Die Länge allein reicht nicht. Bei schrägem Zug ist der wirksame Abstand kleiner."
+    },
+    {
+     "text": "Schräg ziehen ist immer besser, weil man dann mitläuft.",
+     "feedback": "Mitlaufen ändert nichts am wirksamen Hebelarm."
+    }
+   ]
+  },
+  {
+   "id": "ha-wippe",
+   "concepts": [
+    "hebelarm"
+   ],
+   "context": "wippe",
+   "taskType": "transfer",
+   "prompt": "Ein Kind hängt sich ans äußere Ende einer Wippe, aber zieht seitlich statt nach unten. Warum kippt die Wippe kaum?",
+   "options": [
+    {
+     "text": "Nur der Teil der Kraft, der quer zur Wippe wirkt, hat einen Hebelarm.",
+     "correct": true,
+     "feedback": "Richtig. Seitlich gezogen läuft die Wirkungslinie nah an der Achse vorbei."
+    },
+    {
+     "text": "Weil das Kind zu leicht ist.",
+     "misconception": "nur-kraft",
+     "feedback": "Das Gewicht ist dasselbe. Es kommt auf die Richtung an."
+    },
+    {
+     "text": "Weil es am Ende sitzt.",
+     "misconception": "stangenlaenge",
+     "feedback": "Am Ende wäre der Abstand am größten. Das Problem ist die Richtung."
+    }
+   ]
+  },
+  {
+   "id": "ha-bruecke",
+   "concepts": [
+    "hebelarm"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "bridge",
+   "prompt": "*„Pulling at an angle shortens the effective lever arm.“* Was bedeutet das?",
+   "options": [
+    {
+     "text": "Schräg ziehen verkleinert den wirksamen Hebelarm.",
+     "correct": true,
+     "feedback": "Genau."
+    },
+    {
+     "text": "Schräg ziehen verlängert den Schlüssel.",
+     "feedback": "Der Schlüssel bleibt gleich, nur der wirksame Abstand schrumpft."
+    },
+    {
+     "text": "Man soll immer schräg ziehen.",
+     "feedback": "Der Satz sagt das Gegenteil."
+    }
+   ]
+  },
+  {
+   "id": "gg-pre",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "wippe",
+   "taskType": "prediction",
+   "pretest": true,
+   "prompt": "Ein Kind (30 kg) sitzt 2 m von der Mitte der Wippe. Wo muss ein Erwachsener (60 kg) sitzen, damit nichts kippt?",
+   "options": [
+    {
+     "text": "1 m von der Mitte.",
+     "correct": true,
+     "feedback": "Richtig: 30 · 2 = 60 · 1."
+    },
+    {
+     "text": "2 m von der Mitte, gleich weit wie das Kind.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Dann ist das Drehmoment des Erwachsenen doppelt so groß."
+    },
+    {
+     "text": "Das geht nicht, er ist zu schwer.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Mit kleinerem Abstand gleicht er das aus."
+    }
+   ]
+  },
+  {
+   "id": "gg-wippe",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "wippe",
+   "taskType": "prediction",
+   "prompt": "Eine Wippe ist im Gleichgewicht. Das leichtere Kind rückt ein Stück zur Mitte. Was passiert?",
+   "options": [
+    {
+     "text": "Die Wippe kippt zur Seite des schwereren Kindes.",
+     "correct": true,
+     "feedback": "Richtig: Das Drehmoment des leichteren Kindes sinkt."
+    },
+    {
+     "text": "Nichts, die Gewichte sind ja gleich geblieben.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Die Kräfte sind gleich geblieben, die Drehmomente nicht."
+    },
+    {
+     "text": "Sie kippt zur Seite des leichteren Kindes.",
+     "feedback": "Weniger Abstand bedeutet weniger Drehmoment auf dieser Seite."
+    }
+   ],
+   "hints": [
+    "Vergleiche Kraft mal Abstand auf beiden Seiten vorher und nachher."
+   ]
+  },
+  {
+   "id": "gg-diagnose",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "schubkarre",
+   "taskType": "diagnosis",
+   "prompt": "Jemand erklärt: *„Damit ich die Schubkarre halten kann, muss ich genauso viel Kraft aufbringen, wie die Last wiegt.“* Wo liegt der Fehler?",
+   "options": [
+    {
+     "text": "Gleich sein müssen die Drehmomente, und die Griffe sind weiter von der Achse entfernt als die Last.",
+     "correct": true,
+     "feedback": "Genau, deshalb reicht eine kleinere Kraft."
+    },
+    {
+     "text": "Kein Fehler, Gleichgewicht heißt gleiche Kräfte.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Das ist die typische Verwechslung: Gleichgewicht heißt gleiche Drehmomente."
+    },
+    {
+     "text": "Man braucht mehr Kraft, als die Last wiegt.",
+     "feedback": "Weil die Griffe weiter weg sind, ist es weniger."
+    }
+   ]
+  },
+  {
+   "id": "gg-kette",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "wippe",
+   "taskType": "causal_chain",
+   "prompt": "Ein Kind steigt auf einer ausgeglichenen Wippe ab. Bringe die Folgen in die richtige Reihenfolge.",
+   "order": [
+    "Auf seiner Seite fällt das Drehmoment weg.",
+    "Die Drehmomente sind nicht mehr gleich groß.",
+    "Die andere Seite überwiegt.",
+    "Die Wippe kippt zur anderen Seite."
+   ]
+  },
+  {
+   "id": "gg-bruecke",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "wippe",
+   "taskType": "bridge",
+   "prompt": "*„In equilibrium, the net torque about the pivot is zero.“* Welches Konzept beschreibt der Satz?",
+   "options": [
+    {
+     "text": "Gleichgewicht: Die Drehmomente heben sich auf.",
+     "correct": true,
+     "feedback": "Genau. „Net torque“ ist die Summe der Drehmomente."
+    },
+    {
+     "text": "Gleichgewicht: Die Kräfte heben sich auf.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Der Satz spricht von „torque“, also Drehmomenten, nicht von Kräften."
+    },
+    {
+     "text": "Der Hebel ist kaputt.",
+     "feedback": "„Zero net torque“ heißt nur, dass er sich nicht dreht."
+    }
+   ]
+  },
+  {
+   "id": "gr-pre",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "schubkarre",
+   "taskType": "prediction",
+   "pretest": true,
+   "prompt": "Mit einer Schubkarre hebst du 60 kg mit der Kraft für 20 kg. Was ist der Haken?",
+   "options": [
+    {
+     "text": "Du musst die Griffe ein längeres Stück anheben, als die Last steigt.",
+     "correct": true,
+     "feedback": "Genau: Kraft gespart, Weg drauf gelegt."
+    },
+    {
+     "text": "Es gibt keinen Haken, das ist der Trick am Hebel.",
+     "misconception": "kraft-geschenkt",
+     "feedback": "Kraft gibt es nicht umsonst, sie wird gegen Weg getauscht."
+    },
+    {
+     "text": "Die Schubkarre wird dabei schwerer.",
+     "feedback": "Die Last bleibt gleich. Getauscht wird Kraft gegen Weg."
+    }
+   ]
+  },
+  {
+   "id": "gr-schluessel",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "transfer",
+   "prompt": "Mit einem doppelt so langen Schlüssel brauchst du halbe Kraft. Was ändert sich noch, wenn du die Mutter eine volle Umdrehung drehst?",
+   "options": [
+    {
+     "text": "Deine Hand legt einen doppelt so langen Weg zurück.",
+     "correct": true,
+     "feedback": "Richtig: halbe Kraft, doppelter Weg, gleiche Arbeit."
+    },
+    {
+     "text": "Nichts, nur die Kraft wird kleiner.",
+     "misconception": "kraft-geschenkt",
+     "feedback": "Die Hand läuft auf einem doppelt so großen Kreis."
+    },
+    {
+     "text": "Die Mutter dreht sich doppelt so weit.",
+     "feedback": "Die Mutter dreht sich genau eine Umdrehung, deine Hand läuft weiter."
+    }
+   ],
+   "hints": [
+    "Welchen Weg legt die Hand bei einer Umdrehung zurück?"
+   ]
+  },
+  {
+   "id": "gr-diagnose",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "wippe",
+   "taskType": "diagnosis",
+   "prompt": "Jemand will mit einer sehr langen Wippe ein Auto mit Kinderkraft einen Meter hochheben und meint, das koste kaum Mühe. Was übersieht er?",
+   "options": [
+    {
+     "text": "Das Kind müsste sein Ende sehr weit nach unten drücken, die Arbeit bleibt gleich.",
+     "correct": true,
+     "feedback": "Genau: Kraft und Weg tauschen, die Arbeit bleibt."
+    },
+    {
+     "text": "Nichts, mit einem langen Hebel geht alles.",
+     "misconception": "kraft-geschenkt",
+     "feedback": "Die Kraft sinkt, aber der Weg wächst im selben Maß."
+    },
+    {
+     "text": "Dass Autos zu groß für Wippen sind.",
+     "feedback": "Das ist praktisch richtig, aber nicht der physikalische Punkt."
+    }
+   ]
+  },
+  {
+   "id": "gr-erklaeren",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "flaschenoeffner",
+   "taskType": "explanation",
+   "prompt": "Erkläre, warum du mit dem Flaschenöffner wenig Kraft brauchst, aber trotzdem nichts geschenkt bekommst.",
+   "rubric": [
+    {
+     "id": "tausch",
+     "text": "Kraft wird gegen Weg getauscht."
+    },
+    {
+     "id": "weg",
+     "text": "Die Hand bewegt sich ein längeres Stück als der Rand des Korkens."
+    },
+    {
+     "id": "arbeit",
+     "text": "Kraft mal Weg (die Arbeit) bleibt gleich."
+    }
+   ],
+   "modelAnswer": "Der lange Griff macht aus kleiner Kraft große Kraft am Korken. Dafür bewegt sich die Hand ein viel längeres Stück als der Rand des Korkens. Kraft mal Weg bleibt gleich: Kraft wird gegen Weg getauscht, nicht geschenkt."
+  },
+  {
+   "id": "gr-bruecke",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "schubkarre",
+   "taskType": "bridge",
+   "prompt": "*„There is no free lunch: mechanical advantage is paid for with distance.“* Was ist gemeint?",
+   "options": [
+    {
+     "text": "Kraftersparnis bezahlt man mit längerem Weg.",
+     "correct": true,
+     "feedback": "Genau."
+    },
+    {
+     "text": "Hebel sind teuer.",
+     "feedback": "Gemeint ist kein Geld, sondern Weg."
+    },
+    {
+     "text": "Mit Hebeln bekommt man Kraft umsonst.",
+     "misconception": "kraft-geschenkt",
+     "feedback": "Der Satz sagt das Gegenteil."
+    }
+   ]
+  },
+  {
+   "id": "int-tuerstopper",
+   "concepts": [
+    "drehmoment",
+    "gleichgewicht"
+   ],
+   "context": "tuer",
+   "taskType": "integration",
+   "prompt": "Ein Türstopper liegt direkt neben den Scharnieren. Warum kann ein kleiner Windstoß an der Klinke ihn trotzdem wegschieben?",
+   "options": [
+    {
+     "text": "Der Wind wirkt weit von der Achse, der Stopper nah daran: Das Drehmoment des Windes überwiegt.",
+     "correct": true,
+     "feedback": "Richtig, beide Drehmomente vergleichen, nicht die Kräfte."
+    },
+    {
+     "text": "Weil Wind stärker ist als ein Stopper.",
+     "misconception": "nur-kraft",
+     "feedback": "Der Wind ist eher schwach. Entscheidend ist sein großer Abstand zur Achse."
+    },
+    {
+     "text": "Weil der Stopper zu leicht ist.",
+     "misconception": "gleiche-kraft",
+     "feedback": "Er hält mit Reibung dagegen, aber mit fast keinem Hebelarm."
+    }
+   ]
+  },
+  {
+   "id": "k1-szenario-rohr",
+   "concepts": [
+    "drehmoment",
+    "hebelarm"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "transfer",
+   "prompt": "Was tust du, um die Mutter zu lösen?",
+   "options": [
+    {
+     "text": "Das Rohr über den Griff stecken und senkrecht zum Griff ziehen.",
+     "correct": true,
+     "feedback": "Genau: größerer Abstand und volle Wirkung durch die richtige Richtung."
+    },
+    {
+     "text": "Mit dem kurzen Schlüssel schräg nach oben reißen.",
+     "misconception": "stangenlaenge",
+     "feedback": "Schräg verkürzt den Hebelarm zusätzlich."
+    },
+    {
+     "text": "So fest es geht am kurzen Schlüssel ziehen.",
+     "misconception": "nur-kraft",
+     "feedback": "Mehr Kraft hilft, aber ein längerer Hebel hilft mehr."
+    }
+   ]
+  }
+ ]
+}

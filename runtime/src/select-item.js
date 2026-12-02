@@ -3,8 +3,12 @@ const EARLY_TYPES = ["prediction", "causal_chain", "experiment"];
 const LATE_TYPES = ["transfer", "diagnosis", "explanation", "integration"];
 const STABLE_AFTER_DAYS = 7;
 
-export function selectItem(conceptId, unitState, content, { random = Math.random } = {}) {
-  const candidates = (content.items ?? []).filter((i) => (i.concepts ?? []).includes(conceptId) && !i.pretest);
+// track "bridge" selects items of the dual mode track (taskType bridge), "concept" everything else.
+// eligible(item) lets the caller exclude items, e.g. integration items whose concepts are not all introduced.
+export function selectItem(conceptId, unitState, content, { random = Math.random, track = "concept", eligible = () => true } = {}) {
+  const candidates = (content.items ?? []).filter(
+    (i) => (i.concepts ?? []).includes(conceptId) && !i.pretest && (i.taskType === "bridge") === (track === "bridge") && eligible(i),
+  );
   if (candidates.length === 0) return null;
   const history = unitState?.history ?? [];
   const recentContexts = new Set(history.slice(-2).map((h) => h.context));

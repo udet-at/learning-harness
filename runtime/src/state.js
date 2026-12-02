@@ -5,6 +5,8 @@ import { review } from "./fsrs.js";
 const DAY = 86400000;
 const CHAT_SIGNAL_MESSAGES = 3; // learner messages about a concept since its last review
 const RECHECK_DAYS = [1, 7]; // after a confident error (hypercorrection: those errors tend to return)
+const INTRODUCING_TYPES = new Set(["prediction", "transfer"]);
+export const BRIDGE_PREFIX = "bridge:";
 
 // Maps old concept ids to their successors (content.concepts[].replaces).
 function successorMap(content) {
@@ -34,17 +36,22 @@ export function deriveState(events, content, now = Date.now()) {
   };
   const state = { bookmark: null, completedChapters: new Set(), units };
 
+  // Dual mode: bridge items run on their own track ("bridge:<concept>") so they never distort understanding.
   const grade = (ids, data, time) => {
+    const bridge = data.taskType === "bridge";
     for (const raw of ids) {
-      const id = resolve(raw);
-      if (!id) continue;
+      const resolved = resolve(raw);
+      if (!resolved) continue;
+      const id = bridge ? BRIDGE_PREFIX + resolved : resolved;
       const u = unit(id);
       u.card = review(u.card, data.grade, time);
-      u.introduced = true;
+      // Introduced (and thus scheduled) once a prediction or transfer was right, a skill was mastered,
+      // or its chapter was completed. Later answers keep it introduced.
+      if ((data.correct && (INTRODUCING_TYPES.has(data.taskType) || bridge)) || data.mastered) u.introduced = true;
       u.chatSinceReview = 0;
       u.history.push({ time, item: data.item, context: data.context, taskType: data.taskType, grade: data.grade });
       if (data.misconception) u.misconceptions[data.misconception] = (u.misconceptions[data.misconception] ?? 0) + 1;
-      if (data.correct === false && data.confidence === "sure") {
+      if ((data.correct === false || data.firstTry === false) && data.confidence === "sure") {
         u.rechecks = RECHECK_DAYS.map((d) => time + d * DAY);
       } else {
         u.rechecks = u.rechecks.filter((t) => t > time);
@@ -52,16 +59,27 @@ export function deriveState(events, content, now = Date.now()) {
     }
   };
 
+  // event.voided marks a mistaken event (e.g. mis-tap) as ignored; the log itself stays append-only.
+  const voided = new Set(events.filter((e) => e.type === "event.voided" && e.data?.target).map((e) => e.data.target));
+
   for (const e of [...events].sort(compareEvents)) {
+    if (voided.has(e.id)) continue;
     const time = Date.parse(e.time);
     const d = e.data ?? {};
     switch (e.type) {
       case "block.opened":
         state.bookmark = { chapter: d.chapter, block: d.block };
         break;
-      case "chapter.completed":
+      case "chapter.completed": {
         state.completedChapters.add(d.chapter);
+        // Nothing practised in a completed chapter may drop out of the schedule.
+        const chapter = (content.chapters ?? []).find((c) => c.id === d.chapter);
+        for (const raw of [...(chapter?.concepts ?? []), ...(chapter?.skills ?? [])]) {
+          const id = resolve(raw);
+          for (const key of id ? [id, BRIDGE_PREFIX + id] : []) if (units.get(key)?.card) units.get(key).introduced = true;
+        }
         break;
+      }
       case "item.answered":
       case "explanation.self_assessed":
         if (!d.pretest && d.grade) grade(d.concepts ?? [], d, time);
