@@ -2,7 +2,7 @@
  "schema": "learning-harness/content/1",
  "course": {
   "id": "harness-test",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Hebel verstehen (Harness-Test)",
   "goal": "Du kannst erklären und vorhersagen, wann ein Hebel kippt, und warum ein langer Hebel Kraft spart, aber keine Arbeit.",
   "language": "de",
@@ -197,7 +197,60 @@
      "id": "k1-erklaerung",
      "type": "explanation",
      "title": "Kraft allein reicht nicht",
-     "text": "Versuch, eine Tür ganz nah an den Scharnieren aufzudrücken. Es geht schwer, obwohl du genauso fest drückst wie sonst an der Klinke.\n\nDie Drehwirkung einer Kraft hängt von zwei Dingen ab: **wie stark** du drückst und **wie weit weg** von der Drehachse. Das Produkt aus beidem heißt Drehmoment.\n\n- doppelte Kraft, doppelte Drehwirkung\n- doppelter Abstand, ebenfalls doppelte Drehwirkung"
+     "text": "Versuch, eine Tür ganz nah an den Scharnieren aufzudrücken. Es geht schwer, obwohl du genauso fest drückst wie sonst an der Klinke.\n\nDie Drehwirkung einer Kraft hängt von zwei Dingen ab: **wie stark** du drückst und **wie weit weg** von der Drehachse. Das Produkt aus beidem heißt Drehmoment.\n\n- doppelte Kraft, doppelte Drehwirkung\n- doppelter Abstand, ebenfalls doppelte Drehwirkung",
+     "figure": {
+      "module": "wrench",
+      "params": {
+       "required": 12,
+       "force": 40,
+       "grip": 0.1,
+       "fixed": [
+        "force"
+       ]
+      },
+      "sequence": [
+       {
+        "turned": true
+       },
+       {
+        "turned": false,
+        "grip": 0.2
+       },
+       {
+        "turned": true
+       },
+       {
+        "turned": false,
+        "grip": 0.3
+       },
+       {
+        "turned": true
+       }
+      ],
+      "caption": "Gleiche Kraft, weiter außen angefasst: erst bei 0,3 m reicht das Drehmoment."
+     }
+    },
+    {
+     "id": "k1-wippe",
+     "type": "simulation",
+     "title": "Probier die Wippe aus",
+     "text": "Zieh die Gewichte oder nutze die Knöpfe. Achte darauf, wie schnell die Wippe kippt, wenn der Unterschied klein oder groß ist.",
+     "module": "lever",
+     "params": {
+      "maxArm": 4,
+      "maxForce": 6,
+      "left": {
+       "force": 3,
+       "arm": 2
+      },
+      "right": {
+       "force": 1,
+       "arm": 1
+      }
+     },
+     "items": [
+      "exp-wippe-weniger"
+     ]
     },
     {
      "id": "k1-vergleich",
@@ -258,7 +311,38 @@
      "id": "k2-gleichgewicht",
      "type": "explanation",
      "title": "Wann ein Hebel ruht",
-     "text": "Auf einer Wippe sitzt ein Kind mit 30 kg zwei Meter von der Mitte entfernt. Ein Erwachsener mit 60 kg kann es ausgleichen, wenn er nur einen Meter von der Mitte sitzt.\n\nEntscheidend sind nicht gleiche Kräfte, sondern gleiche Drehmomente: 30 · 2 = 60 · 1. Ist eine Seite größer, kippt der Hebel zu ihr."
+     "text": "Auf einer Wippe sitzt ein Kind mit 30 kg zwei Meter von der Mitte entfernt. Ein Erwachsener mit 60 kg kann es ausgleichen, wenn er nur einen Meter von der Mitte sitzt.\n\nEntscheidend sind nicht gleiche Kräfte, sondern gleiche Drehmomente: 30 · 2 = 60 · 1. Ist eine Seite größer, kippt der Hebel zu ihr.",
+     "figure": {
+      "module": "lever",
+      "params": {
+       "maxArm": 3,
+       "maxForce": 600,
+       "forceStep": 100,
+       "left": {
+        "force": 300,
+        "arm": 2
+       },
+       "right": {
+        "force": 600,
+        "arm": 3
+       },
+       "fixed": [
+        "leftForce",
+        "leftArm",
+        "rightForce"
+       ]
+      },
+      "sequence": [
+       {
+        "rightArm": 2
+       },
+       {
+        "rightArm": 1
+       }
+      ],
+      "interval": 1900,
+      "caption": "Kind (300 N) bei 2 m, Erwachsener (600 N) rückt von 3 m auf 1 m."
+     }
     },
     {
      "id": "k2-ablauf",
@@ -267,17 +351,44 @@
      "steps": [
       {
        "title": "Drehmoment links",
-       "text": "Kraft mal Hebelarm auf der bekannten Seite: 200 N · 1,5 m = 300 N·m."
+       "text": "Kraft mal Hebelarm auf der bekannten Seite: 200 N · 1,5 m = 300 N·m.",
+       "state": {
+        "highlight": "left"
+       }
       },
       {
        "title": "Bedingung",
-       "text": "Im Gleichgewicht muss rechts ebenfalls 300 N·m wirken."
+       "text": "Im Gleichgewicht muss rechts ebenfalls 300 N·m wirken.",
+       "state": {
+        "highlight": "both"
+       }
       },
       {
        "title": "Auflösen",
-       "text": "Rechts sitzt man 2 m von der Mitte: Kraft = 300 N·m / 2 m = 150 N."
+       "text": "Rechts sitzt man 2 m von der Mitte: Kraft = 300 N·m / 2 m = 150 N.",
+       "state": {
+        "rightForce": 150,
+        "highlight": "right"
+       }
       }
-     ]
+     ],
+     "figure": {
+      "module": "lever",
+      "params": {
+       "maxArm": 2.5,
+       "armStep": 0.5,
+       "maxForce": 300,
+       "forceStep": 50,
+       "left": {
+        "force": 200,
+        "arm": 1.5
+       },
+       "right": {
+        "force": 0,
+        "arm": 2
+       }
+      }
+     }
     },
     {
      "id": "k2-uebung",
@@ -288,7 +399,48 @@
      "id": "k2-preis",
      "type": "explanation",
      "title": "Kraft gegen Weg",
-     "text": "Mit einer Schubkarre hebst du eine schwere Last mit wenig Kraft. Dafür musst du die Griffe ein ganzes Stück weiter anheben, als die Last nach oben geht.\n\nDas ist die goldene Regel der Mechanik: Was du an Kraft sparst, legst du an Weg drauf. Kraft mal Weg, die Arbeit, bleibt gleich. Kraftersparnis gibt es nie umsonst."
+     "text": "Mit einer Schubkarre hebst du eine schwere Last mit wenig Kraft. Dafür musst du die Griffe ein ganzes Stück weiter anheben, als die Last nach oben geht.\n\nDas ist die goldene Regel der Mechanik: Was du an Kraft sparst, legst du an Weg drauf. Kraft mal Weg, die Arbeit, bleibt gleich. Kraftersparnis gibt es nie umsonst.",
+     "figure": {
+      "module": "wrench",
+      "params": {
+       "required": 12,
+       "force": 120,
+       "grip": 0.1
+      },
+      "sequence": [
+       {
+        "turned": true
+       },
+       {
+        "turned": false
+       },
+       {
+        "grip": 0.4,
+        "force": 30
+       },
+       {
+        "turned": true
+       }
+      ],
+      "interval": 1800,
+      "caption": "Kurz anfassen: 120 N, kurzer Weg. Lang anfassen: 30 N, viermal so langer Weg."
+     }
+    },
+    {
+     "id": "k2-schluessel",
+     "type": "simulation",
+     "title": "Selbst lösen",
+     "text": "Die Mutter braucht 12 N·m. Probier verschiedene Griffe und Kräfte und vergleiche die Wege der Hand.",
+     "module": "wrench",
+     "params": {
+      "required": 12,
+      "force": 60,
+      "grip": 0.15
+     },
+     "items": [
+      "exp-schluessel-40",
+      "exp-schluessel-weg"
+     ]
     }
    ]
   }
@@ -871,6 +1023,221 @@
      "misconception": "nur-kraft",
      "feedback": "Mehr Kraft hilft, aber ein längerer Hebel hilft mehr."
     }
+   ]
+  },
+  {
+   "id": "exp-wippe-weniger",
+   "concepts": [
+    "hebelarm",
+    "drehmoment"
+   ],
+   "context": "wippe",
+   "taskType": "experiment",
+   "prompt": "Links stehen 3 N bei 2 m. Gleiche die Wippe rechts mit **weniger** Kraft als links aus.",
+   "simulation": {
+    "module": "lever",
+    "params": {
+     "maxArm": 4,
+     "maxForce": 6,
+     "left": {
+      "force": 3,
+      "arm": 2
+     },
+     "right": {
+      "force": 1,
+      "arm": 1
+     },
+     "fixed": [
+      "leftForce",
+      "leftArm"
+     ]
+    }
+   },
+   "check": {
+    "balanced": true,
+    "rightForce": {
+     "lt": "$leftForce"
+    }
+   },
+   "diagnoses": [
+    {
+     "when": {
+      "balanced": true
+     },
+     "feedback": "Ausgeglichen ist sie, aber mit gleich viel oder mehr Kraft als links. Mit weniger Kraft geht es nur weiter außen."
+    },
+    {
+     "when": {
+      "rightForce": "$leftForce"
+     },
+     "misconception": "gleiche-kraft",
+     "feedback": "Gleiche Kraft reicht nur bei gleichem Abstand. Es kommt auf Kraft mal Abstand an."
+    },
+    {
+     "when": {
+      "rightArm": "$leftArm"
+     },
+     "misconception": "nur-kraft",
+     "feedback": "Beim gleichen Abstand müsstest du gleich viel Kraft aufwenden. Weniger Kraft braucht einen längeren Hebelarm."
+    }
+   ],
+   "feedback": {
+    "correct": "2 N × 3 m = 6 N·m, genau wie links 3 N × 2 m. Weiter außen genügt weniger Kraft.",
+    "wrong": "Rechts 2 N bei 3 m: 2 × 3 = 6 N·m gleicht links 3 × 2 = 6 N·m aus."
+   },
+   "solution": {
+    "rightForce": 2,
+    "rightArm": 3
+   },
+   "hints": [
+    "Links wirken 3 × 2 = 6 N·m. Welche kleinere Kraft ergibt mal einem Abstand ebenfalls 6?"
+   ]
+  },
+  {
+   "id": "exp-wippe-abstand",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "wippe",
+   "taskType": "experiment",
+   "prompt": "Links stehen 4 N bei 3 m, rechts 2 N. Wohin musst du die 2 N schieben, damit die Wippe ruht?",
+   "simulation": {
+    "module": "lever",
+    "params": {
+     "maxArm": 6,
+     "maxForce": 4,
+     "left": {
+      "force": 4,
+      "arm": 3
+     },
+     "right": {
+      "force": 2,
+      "arm": 1
+     },
+     "fixed": [
+      "leftForce",
+      "leftArm",
+      "rightForce"
+     ]
+    }
+   },
+   "check": {
+    "balanced": true
+   },
+   "diagnoses": [
+    {
+     "when": {
+      "rightArm": "$leftArm"
+     },
+     "misconception": "gleiche-kraft",
+     "feedback": "Gleicher Abstand gleicht nur gleiche Kräfte aus. Rechts ist die Kraft halb so groß."
+    }
+   ],
+   "feedback": {
+    "correct": "Halbe Kraft, doppelter Abstand: 2 N × 6 m = 12 N·m = 4 N × 3 m.",
+    "wrong": "Rechts braucht es 12 N·m. Mit 2 N sind das 6 m."
+   },
+   "solution": {
+    "rightArm": 6
+   },
+   "hints": [
+    "Rechne zuerst das Drehmoment links aus."
+   ]
+  },
+  {
+   "id": "exp-schluessel-40",
+   "concepts": [
+    "hebelarm",
+    "drehmoment"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "experiment",
+   "prompt": "Du schaffst höchstens 40 N. Wo musst du den Schlüssel anfassen, damit sich die Mutter (12 N·m) dreht? Stell den Griff ein und dreh.",
+   "simulation": {
+    "module": "wrench",
+    "params": {
+     "required": 12,
+     "force": 40,
+     "grip": 0.1,
+     "fixed": [
+      "force"
+     ]
+    }
+   },
+   "check": {
+    "loosens": true,
+    "turned": true
+   },
+   "diagnoses": [
+    {
+     "when": {
+      "loosens": true
+     },
+     "feedback": "Der Griff reicht. Drück noch auf Drehen, um es auszuprobieren."
+    }
+   ],
+   "feedback": {
+    "correct": "40 N × 0,3 m = 12 N·m: genau genug. Weiter außen geht es noch leichter.",
+    "wrong": "Bei 40 N brauchst du mindestens 12 / 40 = 0,3 m Abstand."
+   },
+   "solution": {
+    "grip": 0.3,
+    "turned": true
+   },
+   "hints": [
+    "Drehmoment = Kraft × Abstand. Welcher Abstand ergibt mit 40 N genau 12 N·m?"
+   ]
+  },
+  {
+   "id": "exp-schluessel-weg",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "schraubenschluessel",
+   "taskType": "experiment",
+   "prompt": "Löse die Mutter (12 N·m) mit höchstens 30 N und dreh sie. Achte dann auf den Weg deiner Hand.",
+   "simulation": {
+    "module": "wrench",
+    "params": {
+     "required": 12,
+     "force": 120,
+     "grip": 0.1
+    }
+   },
+   "check": {
+    "loosens": true,
+    "turned": true,
+    "force": {
+     "max": 30
+    }
+   },
+   "diagnoses": [
+    {
+     "when": {
+      "loosens": true,
+      "turned": true
+     },
+     "misconception": "kraft-geschenkt",
+     "feedback": "Die Mutter dreht sich, aber mit mehr als 30 N. Weniger Kraft geht nur mit längerem Weg."
+    },
+    {
+     "when": {
+      "loosens": true
+     },
+     "feedback": "Stark genug. Drück noch auf Drehen."
+    }
+   ],
+   "feedback": {
+    "correct": "30 N × 0,4 m = 12 N·m. Die Hand legt dabei viermal so viel Weg zurück wie bei 0,1 m. Kraft × Weg bleibt gleich.",
+    "wrong": "Mit 30 N brauchst du 0,4 m Abstand. Die Hand läuft dafür einen viermal so langen Bogen."
+   },
+   "solution": {
+    "grip": 0.4,
+    "force": 30,
+    "turned": true
+   },
+   "hints": [
+    "Fass ganz außen an und verringere dann die Kraft."
    ]
   }
  ]

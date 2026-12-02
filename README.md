@@ -23,7 +23,15 @@ Status: early prototype. The specification lives in the harness design document;
 | `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
 | `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), a browser endpoint (OpenAI-compatible or the native Anthropic API) with remote MCP servers, and the own server; AI grading of explanations | done; browser mode tested against a real model, the Claude adapter is still to verify in a published artifact |
-| Simulation and concept-map blocks, code sandbox, simulated learners, skill | | next |
+| `runtime/src/simulations/` | Animated SVG simulations (lever/seesaw, wrench) as blocks, figures, animated walkthroughs and experiment items with checks and diagnoses | done, tested, checked on a phone |
+| `runtime/tools/check-experiments.mjs` | Evaluates experiment items against the real modules (called by the validator) | done |
+| `runtime/test-sim/` | Simulated learners (novice, misconception, expert, forgetful) over 30 days in a phone browser | done |
+| `skill/SKILL.md` | Claude skill for authoring content packages | first version |
+| Concept-map block, code sandbox, LLM-simulated learners for item quality | | next |
+
+## Simulations
+
+Anything that can be pictured gets an animated SVG: a `simulation` block to explore, a `figure` on explanation, walkthrough or scenario blocks (with a `sequence` played as animation), walkthrough steps that change the figure's `state`, and `experiment` items whose `check` runs on the module's derived state. Modules are registered in `runtime/src/simulations/index.js`; the interface is described there and in `skill/SKILL.md`. The validator warns about chapters without any simulation or figure.
 
 ## Principles
 
@@ -39,7 +47,7 @@ Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP
 
 ```
 python3 scripts/validate.py examples/harness-test/content.json
-python3 scripts/build.py examples/harness-test/content.json      # -> dist/harness-test-0.1.0.html
+python3 scripts/build.py examples/harness-test/content.json      # -> dist/harness-test-<version>.html
 ```
 
 The result is a single HTML file without external requests.
@@ -61,7 +69,16 @@ The runtime is plain ES modules without dependencies; `dev.html` loads them dire
 cd runtime && npm test
 ```
 
-The tests above need nothing but Node. The learning chat and AI grading also have tests against a real language model; they need an LLM API (any OpenAI-compatible endpoint) and are skipped without one:
+The tests above need nothing but Node.
+
+Simulated learners work through a built artifact in a headless phone browser (needs Playwright with Chromium), with the clock moved forward day by day. Four personas: a novice who learns with every encounter, a learner with a firm misconception, an expert who skips examples, a learner who forgets within days. The run fails on page errors, dead ends, unfinished chapters, review rounds over 15 items, or implausible scheduling (an expert must review less than a novice, the misconception must be detected and challenged again):
+
+```
+python3 scripts/build.py examples/harness-test/content.json
+node runtime/test-sim/simulate.mjs --days 30 [--persona expert]
+```
+
+No language model involved. The learning chat and AI grading also have tests against a real language model; they need an LLM API (any OpenAI-compatible endpoint) and are skipped without one:
 
 ```
 cd runtime

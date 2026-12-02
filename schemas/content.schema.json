@@ -338,6 +338,10 @@
                     },
                     "text": {
                       "type": "string"
+                    },
+                    "state": {
+                      "description": "walkthrough with figure: state change applied (animated) when the step is shown.",
+                      "type": "object"
                     }
                   }
                 }
@@ -360,7 +364,7 @@
                 }
               },
               "items": {
-                "description": "scenario: ids of items asked after the text.",
+                "description": "scenario, simulation: ids of items asked after the text (or below the simulation).",
                 "type": "array",
                 "items": {
                   "$ref": "#/$defs/id"
@@ -377,6 +381,14 @@
               "params": {
                 "description": "simulation, code-sandbox: module parameters.",
                 "type": "object"
+              },
+              "figure": {
+                "description": "explanation, walkthrough, scenario: animated illustration drawn by a simulation module.",
+                "$ref": "#/$defs/simulationSpec"
+              },
+              "caption": {
+                "description": "simulation: caption under the simulation.",
+                "type": "string"
               }
             },
             "additionalProperties": false,
@@ -580,10 +592,96 @@
           }
         },
         "check": {
-          "description": "experiment: condition on the simulation state.",
+          "description": "experiment: condition on the simulation's derived state that counts as solved.",
+          "$ref": "#/$defs/check"
+        },
+        "simulation": {
+          "description": "experiment: the simulation the learner sets up.",
+          "$ref": "#/$defs/simulationSpec"
+        },
+        "diagnoses": {
+          "description": "experiment: typical wrong set-ups, checked in order; the first match gives its feedback and misconception.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "when",
+              "feedback"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "when": {
+                "$ref": "#/$defs/check"
+              },
+              "misconception": {
+                "$ref": "#/$defs/id"
+              },
+              "feedback": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "feedback": {
+          "description": "experiment: feedback when solved and when not (explains why).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "correct": {
+              "type": "string"
+            },
+            "wrong": {
+              "type": "string"
+            }
+          }
+        },
+        "solution": {
+          "description": "experiment: state shown (animated) after a final wrong answer.",
           "type": "object"
         }
       }
+    },
+    "simulationSpec": {
+      "description": "A simulation module instance: the module id from runtime/src/simulations and its parameters.",
+      "type": "object",
+      "required": [
+        "module"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "module": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object"
+        },
+        "state": {
+          "description": "Start state on top of the module's initial state.",
+          "type": "object"
+        },
+        "interactive": {
+          "description": "figure: let the learner change it (default false).",
+          "type": "boolean"
+        },
+        "sequence": {
+          "description": "figure: state changes played one after another as an animation, with a replay button.",
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "interval": {
+          "description": "figure: milliseconds between sequence steps (default 1600).",
+          "type": "number"
+        },
+        "caption": {
+          "type": "string"
+        }
+      }
+    },
+    "check": {
+      "description": "Condition on a simulation's derived state: {key: value}, {key: {eq|ne|min|max|lt|gt|in: value}}, \"$key\" refers to another state value; all/any/not combine.",
+      "type": "object"
     }
   }
 }

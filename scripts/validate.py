@@ -9,6 +9,8 @@ Usage: python3 scripts/validate.py path/to/content.json [--strict]
 """
 import json
 import re
+import shutil
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -25,7 +27,19 @@ def known_generators():
     return ids
 
 
-def validate(content):
+def check_simulations(path):
+    """Runs runtime/tools/check-experiments.mjs, which evaluates experiments with the real modules."""
+    node = shutil.which("node")
+    if not node or path is None:
+        return [], ["node not found: experiment checks against the simulation modules skipped"]
+    out = subprocess.run([node, str(ROOT / "runtime/tools/check-experiments.mjs"), str(path)], capture_output=True, text=True)
+    if out.returncode != 0:
+        return [f"simulation check failed: {out.stderr.strip()[:500]}"], []
+    result = json.loads(out.stdout)
+    return result["errors"], result["warnings"]
+
+
+def validate(content, path=None):
     errors, warnings = [], []
     schema_path = ROOT / "schemas/content.schema.json"
     try:
@@ -95,6 +109,7 @@ def validate(content):
 
     taught = set()
     practised = set()
+    visual_chapters = set()
     for ch in content["chapters"]:
         dupes(f"block (chapter {ch['id']})", [b["id"] for b in ch["blocks"]])
         for c in ch["concepts"]:
@@ -113,8 +128,16 @@ def validate(content):
                 if b.get("skill") not in skills:
                     errors.append(f"{where}: unknown skill {b.get('skill')}")
                 practised.add(b.get("skill"))
-            if b["type"] in ("simulation", "concept-map", "code-sandbox"):
+            if b["type"] == "simulation" or b.get("figure"):
+                visual_chapters.add(ch["id"])
+            if b["type"] in ("concept-map", "code-sandbox"):
                 warnings.append(f"{where}: block type {b['type']} is not supported by this runtime yet")
+    for ch in content["chapters"]:
+        if ch["id"] not in visual_chapters:
+            warnings.append(
+                f"chapter {ch['id']}: no simulation and no figure. Anything that can be shown as a picture "
+                "(geometry, physics, quantities and proportions, matrices, functions, processes, algorithms) "
+                "needs an animated SVG simulation or an illustrated walkthrough (see skill/SKILL.md)")
     for cid in concepts:
         if cid not in taught:
             warnings.append(f"concept {cid} is not taught in any chapter")
@@ -169,6 +192,10 @@ def validate(content):
     for m, cid in misconceptions.items():
         if m not in addressed:
             warnings.append(f"misconception {m} ({cid}) is not addressed by any option")
+    if any(it.get("check") or it["taskType"] == "experiment" for it in items.values()) or visual_chapters:
+        e, w = check_simulations(path)
+        errors += e
+        warnings += w
     return errors, warnings
 
 
@@ -177,7 +204,7 @@ def main(argv):
         print(__doc__)
         return 2
     content = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
-    errors, warnings = validate(content)
+    errors, warnings = validate(content, Path(argv[0]))
     for w in warnings:
         print(f"warning: {w}")
     for e in errors:

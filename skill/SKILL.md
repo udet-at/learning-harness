@@ -1,0 +1,79 @@
+---
+name: learning-artifact
+description: Create an interactive learning artifact (offline HTML with checks, spaced repetition, simulations and a learning chat) from a topic or source material, using the learning-harness repository.
+---
+
+# Learning artifact
+
+You turn a topic into a **content package** (`content.json`) and build it with the learning-harness runtime into one self-contained HTML file. The runtime does the teaching mechanics (chapters, checks, spaced repetition, practice, simulations, learning chat). Your job is the content: what to understand, how to show it, how to test it.
+
+The course prose is in the learner's language. Field names, ids and module names stay English.
+
+## Core rules
+
+1. **Understanding over terminology.** Every item tests whether the learner can predict, explain, diagnose or transfer. Never ask for a definition or a term. A learner who understands but forgets the word passes.
+2. **Show it, then let them touch it.** Visual, animated and interactive representations are the default, not an extra. See "Visualise everything that can be pictured" below.
+3. **Every concept is tested in varying contexts.** At least 6 items, 3 task types, 3 contexts per concept, so review never repeats the same surface.
+4. **Every misconception gets a trap.** List the typical wrong mental models per concept and give each one at least one wrong option or experiment diagnosis that catches it, with feedback that explains why.
+5. **Feedback explains why**, never just right or wrong.
+
+## Visualise everything that can be pictured
+
+If a learner could draw a sketch of it, the artifact must show it as an **animated SVG simulation** or an **illustrated, animated walkthrough**. This is not limited to physics or space. It covers anything with a picture behind it:
+
+- quantities and proportions (fractions, percentages, ratios, scaling, levers, budgets)
+- geometry, vectors and **matrices** (a matrix as a transformation of the plane: show the unit square and grid being sheared, rotated, scaled; determinant as area; multiplication as one transformation after another)
+- functions and their parameters (slider for a, b, c and the graph moves), derivatives as slope, integrals as area
+- probability and statistics (sampling, distributions filling up, regression line)
+- processes, cycles and flows (circuits, metabolism, supply chains, economic loops)
+- algorithms and data structures (sorting step by step, a tree growing, a pointer moving)
+- mechanics, optics, waves, chemistry, biology, anatomy, maps and timelines
+
+Concretely, each chapter needs at least one of:
+
+- a `simulation` block: the learner manipulates the model and watches the effect, ideally followed by `experiment` items on it;
+- a `figure` on an `explanation`, `walkthrough` or `scenario` block: an animated illustration (`sequence` of states with a replay button), or `interactive: true`;
+- a `walkthrough` with a `figure` whose steps each carry a `state`, so the picture changes as each step is revealed.
+
+The validator warns about every chapter without one. Treat that warning like an error unless the chapter is genuinely abstract (and say so to the user).
+
+**Experiments test understanding through action.** An `experiment` item gives a goal ("balance it with less force than on the left"), the learner sets up the simulation and checks. `check` is a condition on the module's derived state, `diagnoses` map typical wrong set-ups to a misconception and targeted feedback, `solution` is shown (animated) after a final wrong answer. A good experiment cannot be solved by trial and error alone in one step: constrain it (`fixed` variables, an extra condition such as `{"rightForce": {"lt": "$leftForce"}}`).
+
+### When no module fits: write one
+
+Modules live in `runtime/src/simulations/`. If the topic needs a picture the registry does not have (for example a matrix transformation), write a new module and register it in `index.js`. A module is a plain object:
+
+- `id`
+- `initialState(params)`, `variables(params)` (`[{key, min, max, step, fixed}]`), `derive(state, params)`: pure, no DOM. Checks and simulated learners run on these.
+- `describe(derived, lang)`: one sentence for screen readers and the chat.
+- `mount(container, {params, state, lang, interactive, onChange})`: draws SVG, returns `{getState, setState, setInteractive, destroy}`.
+
+Follow `lever.js` and `wrench.js`:
+
+- direct manipulation (drag) **and** `−`/`+` buttons with `.sim-ctl[data-key][data-dir]`, because phones and the simulated learners need buttons
+- motion that carries meaning, for example a small imbalance tilting slowly
+- numbers next to the picture (the formula with the current values)
+- `prefers-reduced-motion` honoured
+- light and dark mode readable
+- no external requests
+
+Add unit tests for `derive` in `runtime/test/simulations.test.js`.
+
+## Workflow
+
+1. **Clarify** the goal, the learner's starting point, the language and whether a bridge language (dual mode) is wanted.
+2. **Map the concepts.** Concepts with prerequisites, the misconceptions of each, skills (procedures that need practice, with a generator) and 5 or more everyday contexts.
+3. **Plan the pictures.** For every concept decide what the learner should *see* and what they should *try*. Pick or write the simulation modules now, before writing text.
+4. **Write the chapters.** Each chapter: short explanation with a figure, a simulation to explore, a walkthrough, comparison or scenario, a practice block for skills. Keep text short, let the picture carry it.
+5. **Write the items.** Prediction, experiment, causal chain, diagnosis, transfer, explanation (with rubric and model answer), integration; bridge items if dual mode. Pretest items per chapter.
+6. **Validate**: `python3 scripts/validate.py content.json` (runs the experiments against the real modules: start state must not solve, a solution must exist). Fix all errors and the visualisation warnings.
+7. **Build**: `python3 scripts/build.py content.json` gives `dist/<id>-<version>.html`.
+8. **Simulated learners**: `node runtime/test-sim/simulate.mjs --days 30` (Playwright). Novice, misconception holder, expert and forgetful learner work through the artifact on a phone with the clock moved forward. All checks must pass.
+9. **Look at it.** Take phone screenshots of every simulation and figure and look at them yourself: nothing cut off, labels readable, animation ends in the right state.
+10. **Deliver** the HTML file (opens offline, can be sent via a messenger) and, if wanted, publish it as a Claude artifact with the capabilities from the README.
+
+## Reference
+
+- Schema: `schemas/content.schema.json`; worked example: `examples/harness-test/content.json`
+- Runtime and capabilities: `README.md`
+- Server contract for an own backend: `docs/server-prompt.md`

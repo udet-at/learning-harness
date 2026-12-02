@@ -4,9 +4,11 @@ import { h, clear } from "./dom.js";
 import { renderMarkdown } from "./markdown.js";
 import { gradeAnswer, gradeRubric } from "../grading.js";
 import { shuffle } from "../random.js";
+import { getSimulation, mountSimulation } from "../simulations/index.js";
+import { evaluateCheck } from "../simulations/check.js";
 
 export function itemKind(item) {
-  if (item.check) return "experiment"; // needs a simulation module
+  if (item.check) return getSimulation(item.simulation?.module) ? "experiment" : "unsupported";
   if (item.order?.length) return "order";
   if (item.options?.length) return "choice";
   if (item.rubric?.length || item.modelAnswer) return "explanation";
@@ -14,7 +16,7 @@ export function itemKind(item) {
 }
 
 export function isSupported(item) {
-  return !["experiment", "unsupported"].includes(itemKind(item));
+  return itemKind(item) !== "unsupported";
 }
 
 // onDone(result) is called once the answer is logged. Items never render their own "next" button:
@@ -54,6 +56,7 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
   if (kind === "choice") renderChoice();
   else if (kind === "order") renderOrder();
   else if (kind === "explanation") renderExplanation();
+  else if (kind === "experiment") renderExperiment();
   else {
     body.append(h("p", { class: "muted" }, t.unsupported));
     queueMicrotask(() => onDone?.(null));
@@ -198,6 +201,43 @@ export function renderItem(ctx, item, { mode = "review", onDone }) {
           },
         }, t.submit),
       );
+    }
+  }
+
+  // The learner sets up the simulation, then checks. The check runs on the module's derived state;
+  // diagnoses map typical wrong set-ups to a misconception and targeted feedback.
+  function renderExperiment() {
+    const sim = mountSimulation(ctx, item.simulation, { interactive: true });
+    body.append(sim.el);
+    let attempts = 0;
+    let confidence;
+    let firstMisconception = null;
+    const checkButton = h("button", { class: "primary sim-check", onclick: () => (attempts === 0 ? askConfidence(evaluate) : evaluate(confidence)) }, t.simCheck);
+    footer.append(checkButton);
+
+    function evaluate(c) {
+      if (attempts === 0) confidence = c;
+      attempts++;
+      const state = sim.instance.getState();
+      const ok = evaluateCheck(item.check, state);
+      const diagnosis = ok ? null : (item.diagnoses ?? []).find((d) => evaluateCheck(d.when, state));
+      if (!ok && !firstMisconception) firstMisconception = diagnosis?.misconception ?? null;
+      clear(footer);
+      const text = ok ? item.feedback?.correct : diagnosis?.feedback ?? item.feedback?.wrong;
+      footer.append(feedbackBox(ok, text ? h("span", { html: renderMarkdown(text) }) : ""));
+      if (!ok && attempts === 1 && mode !== "pretest" && confidence !== "sure") {
+        if (item.hints?.[0]) footer.append(h("p", { class: "hint" }, `${t.hint}: `, item.hints[0]));
+        footer.append(h("button", { class: "primary", onclick: () => { clear(footer).append(checkButton); } }, t.tryAgain));
+        return;
+      }
+      sim.instance.setInteractive(false);
+      if (!ok && item.solution) {
+        sim.instance.setState(item.solution);
+        footer.append(h("div", { class: "feedback reveal" }, h("p", {}, t.simSolution), item.feedback?.wrong ? h("div", { html: renderMarkdown(item.feedback.wrong) }) : ""));
+      }
+      const answer = Object.fromEntries(sim.module.variables(item.simulation.params).map((v) => [v.key, state[v.key]]));
+      const data = { answer, correct: ok, firstTry: ok && attempts === 1, attempts, hintsUsed: attempts > 1 && item.hints?.[0] ? 1 : 0, confidence, misconception: firstMisconception ?? undefined };
+      finish("item.answered", { ...data, grade: gradeAnswer({ ...data, durationMs: Date.now() - started, taskType: item.taskType }) });
     }
   }
 }

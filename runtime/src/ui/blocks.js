@@ -3,6 +3,13 @@ import { h } from "./dom.js";
 import { renderMarkdown } from "./markdown.js";
 import { renderItem, isSupported } from "./items.js";
 import { renderPractice } from "./practice-view.js";
+import { mountSimulation } from "../simulations/index.js";
+
+// An illustration (block.figure): an animated, usually non-interactive simulation next to the text.
+function figure(ctx, spec) {
+  if (!spec) return null;
+  return mountSimulation(ctx, spec, { interactive: spec.interactive ?? false });
+}
 
 export function renderBlock(ctx, block, chapter, { onDone }) {
   const el = h("section", { class: `block block-${block.type}` });
@@ -21,16 +28,34 @@ export function renderBlock(ctx, block, chapter, { onDone }) {
 const RENDERERS = {
   explanation(ctx, block, chapter, el, onDone) {
     el.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
+    el.append(figure(ctx, block.figure)?.el ?? "");
     queueMicrotask(onDone);
+  },
+
+  // A simulation to explore, optionally followed by items (experiments bring their own simulation).
+  simulation(ctx, block, chapter, el, onDone) {
+    if (block.text) el.append(h("div", { class: "prose", html: renderMarkdown(block.text) }));
+    const sim = mountSimulation(ctx, { module: block.module, params: block.params, caption: block.caption }, { interactive: true });
+    el.append(sim.el);
+    const items = (block.items ?? []).map((id) => ctx.content.items.find((i) => i.id === id)).filter((i) => i && isSupported(i));
+    let index = 0;
+    const next = () => {
+      if (index >= items.length) return onDone();
+      el.append(renderItem(ctx, items[index++], { mode: "checkpoint", onDone: next }));
+    };
+    next();
   },
 
   walkthrough(ctx, block, chapter, el, onDone) {
     const steps = block.steps ?? [];
     const list = h("ol", { class: "walkthrough" });
-    const more = h("button", { onclick: () => show() }, ctx.t.next);
+    // The inner button says "next step", so it is never mistaken for the bottom bar's "next".
+    const more = h("button", { class: "step-next", onclick: () => show() }, ctx.t.nextStep);
+    const fig = figure(ctx, block.figure);
     let shown = 0;
     const show = () => {
       const s = steps[shown++];
+      if (s.state && fig?.instance) fig.instance.setState(s.state);
       list.append(h("li", {}, s.title ? h("strong", {}, s.title) : null, h("div", { class: "prose", html: renderMarkdown(s.text) })));
       annotateBridgeTerms(ctx, list.lastChild, chapter);
       if (shown >= steps.length) {
@@ -38,6 +63,7 @@ const RENDERERS = {
         onDone();
       }
     };
+    if (fig) el.append(fig.el);
     el.append(list, more);
     if (steps.length) show();
     else onDone();
@@ -54,6 +80,7 @@ const RENDERERS = {
   // Items of a scenario appear one below the other as each is answered; no inner "next" button.
   scenario(ctx, block, chapter, el, onDone) {
     el.append(h("div", { class: "prose scenario", html: renderMarkdown(block.text) }));
+    el.append(figure(ctx, block.figure)?.el ?? "");
     const items = (block.items ?? []).map((id) => ctx.content.items.find((i) => i.id === id)).filter((i) => i && isSupported(i));
     let index = 0;
     const next = () => {

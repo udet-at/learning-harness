@@ -17,7 +17,7 @@ SRC = ROOT / "runtime/src"
 ENTRY = SRC / "main.js"
 
 IMPORT_RE = re.compile(r'^import\s+(?P<what>.+?)\s+from\s+"(?P<path>\.[^"]+)";\s*$', re.M)
-EXPORT_DECL_RE = re.compile(r"^export\s+(?P<kw>async\s+function|function|const|let|class)\s+(?P<name>[A-Za-z_$][\w$]*)", re.M)
+EXPORT_DECL_RE = re.compile(r"^export\s+(?P<kw>async\s+function\*?|function\*?|const|let|class)\s+(?P<name>[A-Za-z_$][\w$]*)", re.M)
 EXPORT_LIST_RE = re.compile(r"^export\s*\{(?P<names>[^}]*)\};?\s*$", re.M)
 EXPORT_DEFAULT_RE = re.compile(r"^export\s+default\s+", re.M)
 
@@ -121,7 +121,7 @@ def build(content_path, out=None, skip_validate=False):
         sys.path.insert(0, str(ROOT / "scripts"))
         from validate import validate
 
-        errors, warnings = validate(content)
+        errors, warnings = validate(content, Path(content_path))
         for w in warnings:
             print(f"warning: {w}")
         if errors:
