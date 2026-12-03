@@ -32,7 +32,9 @@ const content = {
   ],
 };
 
+// Test events carry the fields the schema requires; defaults keep the fixtures short.
 function at(time, type, data) {
+  if (type === "item.answered") data = { item: "t", concepts: ["c1"], correct: data.grade ? data.grade !== "again" : false, ...data };
   return createEvent({ course: "demo", type, data, now: new Date(time) });
 }
 
@@ -107,4 +109,12 @@ test("many answers in one lesson never stack up stability; growth needs spacing"
   assert.ok(failed.stability < card.stability, "a failure the same day still lowers it");
   const later = review(card, "good", T0 + 10 * DAY);
   assert.ok(later.stability > card.stability, "a spaced review grows it");
+});
+
+test("same day means the same calendar day, not 24 hours", async () => {
+  const { sameDay } = await import("../src/fsrs.js");
+  const evening = new Date(2026, 11, 2, 22, 0).getTime();
+  assert.ok(sameDay(evening, new Date(2026, 11, 2, 23, 59).getTime()));
+  assert.ok(!sameDay(evening, new Date(2026, 11, 3, 0, 30).getTime()), "after midnight is the next day");
+  assert.ok(!sameDay(new Date(2026, 11, 2, 8, 0).getTime(), new Date(2026, 11, 3, 7, 0).getTime()), "23 hours later on the next date");
 });

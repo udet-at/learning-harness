@@ -2,31 +2,31 @@
 
 A harness for interactive learning artifacts: self-contained HTML files that build understanding, test it and consolidate it through spaced repetition. They run as a Claude artifact, as a file opened offline in a browser, or served by your own server.
 
-Status: early prototype. The specification lives in the harness design document; this repository implements it step by step.
+Status: prototype, used with a first real course. The original design document lives outside this repository (Claude Docs); for the implementation, this repository, its schemas and `skill/SKILL.md` are the reference.
 
 ## Contents
 
 | Path | What | Status |
 | --- | --- | --- |
-| `schemas/event.schema.json` | Learning log event format (shared contract with the server) | done |
+| `schemas/event.schema.json` | Learning log event format (shared contract with the server); known types have required `data` fields | done |
 | `schemas/content.schema.json` | Content package: course, concepts, skills, contexts, chapters, items | done |
 | `runtime/src/events.js`, `ulid.js` | Create, validate and order events | done, tested |
 | `runtime/src/log-file.js` | Export and import as a log file (`learning-log/1`, NDJSON) | done, tested |
-| `runtime/src/storage/` | Storage interface and adapters: memory, browser (IndexedDB), own server, Claude database | memory and server tested; browser and Claude still to verify in their real environment |
+| `runtime/src/storage/` | Storage interface and adapters: memory, browser (IndexedDB), own server, Claude database | memory, server (offline outbox, invalid events set aside) and browser (IndexedDB in Chromium) tested; Claude store tested with a fake, to verify in a published artifact |
 | `runtime/src/fsrs.js` | FSRS-5 scheduler core | done, tested |
 | `runtime/src/state.js` | Derives bookmark, concept and skill state, due list from the log | done, tested |
 | `runtime/src/select-item.js` | Chooses the next item for a due concept | done, tested |
 | `runtime/src/grading.js`, `practice.js`, `generators/` | Grade table, practice flow (worked example, fading, step checks, hint ladder, mastery), problem generators | done, tested |
-| `runtime/src/ui/` | Mobile-first UI: chapters with pretest and checkpoint, review rounds, practice, learning state, settings, Safari warning, export/import, dual mode | first version, driven end to end in a phone browser |
+| `runtime/src/ui/` | Mobile-first UI in a fixed frame (bottom bar with overview), chapters with pretest and checkpoint, read-again links after wrong answers, review rounds, practice, learning state, settings, Safari warning, export/import, dual mode, inline or docked chat with one conversation per page | no unit tests; driven end to end by the simulated learners in a phone browser |
 | `scripts/validate.py` | Checks a content package: schema, references, quality rules of the spec | done |
 | `scripts/build.py` | Bundles runtime, styles and content into one offline HTML file | done |
-| `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
+| `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course. Real courses are not kept in this repository: they live as artifacts and as packages outside it | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
 | `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), a browser endpoint (OpenAI-compatible or the native Anthropic API) with remote MCP servers, and the own server; AI grading of explanations | done; browser mode tested against a real model, the Claude adapter is still to verify in a published artifact |
 | `runtime/src/simulations/` | Animated SVG simulations (lever/seesaw, wrench) as blocks, figures, animated walkthroughs and experiment items with checks and diagnoses | done, tested, checked on a phone |
 | `runtime/tools/check-experiments.mjs` | Evaluates experiment items against the real modules (called by the validator) | done |
 | `runtime/test-sim/` | Simulated learners (novice, misconception, expert, forgetful) over 30 days in a phone browser | done |
-| `skill/SKILL.md` | Claude skill for authoring content packages | first version |
+| `skill/SKILL.md` | Claude skill for authoring content packages: audience first, visualise everything that can be pictured, learner review | done |
 | Concept-map block, code sandbox, LLM-simulated learners for item quality | | next |
 
 ## Simulations
@@ -41,12 +41,14 @@ Anything that can be pictured gets an animated SVG: a `simulation` block to expl
 
 ## Using it
 
-Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP). The Claude skill for creating artifacts will live in `skill/` and can be uploaded from that ZIP.
+Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP). The Claude skill for creating artifacts is in `skill/` and can be uploaded from that ZIP.
 
 ## Building an artifact
 
+Courses do not belong in this repository, only the harness does. Keep a course's `content.json` outside it and build there: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/`. Harness changes a course needed (simulations, generators, fixes) go in as their own pull request.
+
 ```
-python3 scripts/validate.py examples/harness-test/content.json
+python3 scripts/validate.py examples/harness-test/content.json   # needs: pip install jsonschema, and Node.js 18+
 python3 scripts/build.py examples/harness-test/content.json      # -> dist/harness-test-<version>.html
 ```
 
@@ -71,6 +73,12 @@ cd runtime && npm test
 
 The tests above need nothing but Node.
 
+The IndexedDB store is tested in a real browser (Playwright with Chromium):
+
+```
+node runtime/test-browser/storage.mjs
+```
+
 Simulated learners work through a built artifact in a headless phone browser (needs Playwright with Chromium), with the clock moved forward day by day. Four personas: a novice who learns with every encounter, a learner with a firm misconception, an expert who skips examples, a learner who forgets within days. The run fails on page errors, dead ends, unfinished chapters, review rounds over 15 items, or implausible scheduling (an expert must review less than a novice, the misconception must be detected and challenged again):
 
 ```
@@ -91,6 +99,10 @@ A second check drives the learning chat in a headless phone browser (needs Playw
 LLM_ENDPOINT=... LLM_MODEL=... LLM_API_KEY=... node test-llm/browser-chat.mjs
 ```
 
-Use a key with a spending limit and never commit it.
+Use a key with a spending limit and never commit it. In browser mode the key is stored unencrypted in the browser (or, with "this session only", in sessionStorage) and sent from the browser straight to the provider; for learners without their own key, the own server keeps it server-side.
 
 In the browser, Anthropic's OpenAI-compatible endpoint is refused by CORS; with `https://api.anthropic.com/v1` as endpoint the runtime therefore talks to the native Messages API, which allows direct browser access.
+
+## License
+
+MIT, see `LICENSE`.

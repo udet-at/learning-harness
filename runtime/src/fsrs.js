@@ -47,6 +47,13 @@ function shortTermStability(w, s, g) {
   return s * Math.exp(w[17] * (g - 3 + w[18]));
 }
 
+// Same calendar day in the learner's local time (a lesson at 23:00 and a review at 01:00 are two days).
+export function sameDay(a, b) {
+  const x = new Date(a);
+  const y = new Date(b);
+  return x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate();
+}
+
 // A card is { stability, difficulty, lastReview (ms), due (ms), reps, lapses } or null before the first review.
 export function review(card, grade, now, { weights = DEFAULT_WEIGHTS, desiredRetention = 0.9 } = {}) {
   const g = typeof grade === "number" ? grade : GRADES[grade];
@@ -59,7 +66,7 @@ export function review(card, grade, now, { weights = DEFAULT_WEIGHTS, desiredRet
     difficulty = initialDifficulty(w, g);
   } else {
     const elapsed = (now - card.lastReview) / DAY;
-    if (elapsed < 1) {
+    if (sameDay(card.lastReview, now)) {
       // Same day: a lesson asks several items on one concept in a row. Those answers may lower stability
       // (a failure right after learning is real information) but never raise it: growth needs spacing.
       stability = Math.min(card.stability, shortTermStability(w, card.stability, g));

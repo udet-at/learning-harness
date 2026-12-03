@@ -26,34 +26,49 @@ export async function createBrowserStore(course, { indexedDB = globalThis.indexe
   const db = await openDb(indexedDB);
 
   // Ask the browser not to evict our data. Granted by heuristics, so this is best effort.
-  globalThis.navigator?.storage?.persist?.().catch(() => {});
+  // (Older browsers have navigator.storage but no persist(); calling .catch on undefined would throw.)
+  try {
+    Promise.resolve(globalThis.navigator?.storage?.persist?.()).catch(() => {});
+  } catch {}
 
   return {
     kind: "browser",
-    async append(events) {
-      const tx = db.transaction(["events", "meta"], "readwrite");
-      const store = tx.objectStore("events");
-      const meta = tx.objectStore("meta");
-      const seqKey = `seq:${course}`;
-      let seq = (await request(meta.get(seqKey)))?.value ?? 0;
-      let accepted = 0;
-      let duplicates = 0;
-      for (const event of events) {
-        const existing = await request(store.get([course, event.id]));
-        if (existing) {
-          duplicates++;
-          continue;
-        }
-        seq++;
-        store.put({ course, id: event.id, seq, event });
-        accepted++;
-      }
-      meta.put({ key: seqKey, value: seq });
-      await new Promise((resolve, reject) => {
-        tx.oncomplete = resolve;
+    // One readwrite transaction, driven only by request callbacks: no await inside it, so the transaction
+    // cannot auto-commit between steps. Overlapping readwrite transactions are serialised by IndexedDB.
+    append(events) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(["events", "meta"], "readwrite");
+        const store = tx.objectStore("events");
+        const meta = tx.objectStore("meta");
+        const seqKey = `seq:${course}`;
+        let accepted = 0;
+        let duplicates = 0;
+        tx.oncomplete = () => resolve({ accepted, duplicates });
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error ?? new Error("transaction aborted"));
+        const seqReq = meta.get(seqKey);
+        seqReq.onsuccess = () => {
+          let seq = seqReq.result?.value ?? 0;
+          const next = (i) => {
+            if (i >= events.length) {
+              meta.put({ key: seqKey, value: seq });
+              return;
+            }
+            const event = events[i];
+            const getReq = store.get([course, event.id]);
+            getReq.onsuccess = () => {
+              if (getReq.result) duplicates++;
+              else {
+                seq++;
+                store.put({ course, id: event.id, seq, event });
+                accepted++;
+              }
+              next(i + 1);
+            };
+          };
+          next(0);
+        };
       });
-      return { accepted, duplicates };
     },
     async read({ after = null, limit = 500 } = {}) {
       const from = after === null ? 0 : Number(after);

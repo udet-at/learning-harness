@@ -215,7 +215,9 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
       list.push(box);
     }
     if (store.kind === "memory") list.push(h("div", { class: "banner warn" }, t.memoryWarning, " ", exportButton()));
-    const lastExport = Number(kvGet(key("last-export", course.id), 0));
+    // Never exported: count from the first answer, so the reminder comes after a week of learning, not at once.
+    const firstLearned = ctx.events.find((e) => e.type === "item.answered" || e.type === "practice.completed");
+    const lastExport = Number(kvGet(key("last-export", course.id), 0)) || (firstLearned ? Date.parse(firstLearned.time) : Date.now());
     const learned = ctx.events.some((e) => e.type === "item.answered" || e.type === "practice.completed");
     if (!safe && learned && Date.now() - lastExport > 7 * DAY) list.push(h("div", { class: "banner" }, t.exportReminder, " ", exportButton()));
     if (!safe && !learned) list.push(h("div", { class: "banner" }, t.importOffer, " ", importButton()));

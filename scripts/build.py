@@ -5,7 +5,8 @@ The runtime is written as plain ES modules without dependencies. This script bun
 one classic script, so the file also works when opened offline from a messenger or file manager,
 where browsers refuse module imports.
 
-Usage: python3 scripts/build.py path/to/content.json [-o out.html] [--skip-validate]
+Usage: python3 scripts/build.py path/to/content.json [--out dir/ or file.html] [--skip-validate]
+(Courses live outside this repository; build them next to their package with --out.)
 """
 import json
 import re
@@ -133,7 +134,10 @@ def build(content_path, out=None, skip_validate=False):
     css = (SRC / "ui/style.css").read_text(encoding="utf-8")
     course = content["course"]
     html = TEMPLATE.format(lang=course["language"], title=html_escape(course["title"]), css=css, content=embedded, js=js)
-    out = Path(out) if out else ROOT / "dist" / f"{course['id']}-{course['version']}.html"
+    name = f"{course['id']}-{course['version']}.html"
+    out = Path(out).expanduser() if out else ROOT / "dist" / name
+    if out.is_dir() or str(out).endswith("/"):
+        out = out / name  # a directory: courses are built next to their package, outside the repository
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(f"built {out} ({len(html.encode('utf-8')) // 1024} KB)")
@@ -145,5 +149,6 @@ if __name__ == "__main__":
     if not args or args[0] in ("-h", "--help"):
         print(__doc__)
         sys.exit(2)
-    out = args[args.index("-o") + 1] if "-o" in args else None
+    flag = next((f for f in ("--out", "-o") if f in args), None)
+    out = args[args.index(flag) + 1] if flag else None
     build(args[0], out, "--skip-validate" in args)

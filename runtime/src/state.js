@@ -1,5 +1,5 @@
 // Derives learning state from the event log. Nothing here is stored; it is recomputed at every start.
-import { compareEvents } from "./events.js";
+import { compareEvents, validateData } from "./events.js";
 import { review } from "./fsrs.js";
 
 const DAY = 86400000;
@@ -66,6 +66,7 @@ export function deriveState(events, content, now = Date.now()) {
 
   for (const e of [...events].sort(compareEvents)) {
     if (voided.has(e.id)) continue;
+    if (validateData(e.type, e.data ?? {}).length) continue; // malformed known event (old or foreign log): never guess
     const time = Date.parse(e.time);
     const d = e.data ?? {};
     switch (e.type) {

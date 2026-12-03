@@ -11,18 +11,32 @@ import { createBrowserAdapter } from "./adapter-anthropic.js";
 const SETTINGS_KEY = "learning-harness:llm";
 const HISTORY_TURNS = 12;
 
-export function loadLlmSettings(kv = globalThis.localStorage) {
+// The API key is stored on this device in plain text (localStorage) unless the learner picks
+// "this session only": then it lives in sessionStorage and is gone when the tab closes.
+const SESSION_KEY = "learning-harness:llm-key";
+
+export function loadLlmSettings(kv = globalThis.localStorage, session = globalThis.sessionStorage) {
   try {
-    return JSON.parse(kv?.getItem(SETTINGS_KEY) ?? "null");
+    const settings = JSON.parse(kv?.getItem(SETTINGS_KEY) ?? "null");
+    if (settings?.sessionOnly) settings.apiKey = session?.getItem(SESSION_KEY) ?? "";
+    return settings;
   } catch {
     return null;
   }
 }
 
-export function saveLlmSettings(settings, kv = globalThis.localStorage) {
+export function saveLlmSettings(settings, kv = globalThis.localStorage, session = globalThis.sessionStorage) {
   try {
-    if (settings) kv?.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    else kv?.removeItem(SETTINGS_KEY);
+    if (!settings) {
+      kv?.removeItem(SETTINGS_KEY);
+      session?.removeItem(SESSION_KEY);
+    } else if (settings.sessionOnly) {
+      session?.setItem(SESSION_KEY, settings.apiKey ?? "");
+      kv?.setItem(SETTINGS_KEY, JSON.stringify({ ...settings, apiKey: "" }));
+    } else {
+      session?.removeItem(SESSION_KEY);
+      kv?.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
   } catch {
     /* storage unavailable */
   }

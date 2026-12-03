@@ -30,8 +30,10 @@ def known_generators():
 def check_simulations(path):
     """Runs runtime/tools/check-experiments.mjs, which evaluates experiments with the real modules."""
     node = shutil.which("node")
-    if not node or path is None:
-        return [], ["node not found: experiment checks against the simulation modules skipped"]
+    if path is None:
+        return [], ["experiment checks need the package path: skipped"]
+    if not node:
+        return ["node not found: experiments and simulations cannot be checked (install Node.js 18+)"], []
     out = subprocess.run([node, str(ROOT / "runtime/tools/check-experiments.mjs"), str(path)], capture_output=True, text=True)
     if out.returncode != 0:
         return [f"simulation check failed: {out.stderr.strip()[:500]}"], []
@@ -49,7 +51,8 @@ def validate(content, path=None):
         for e in sorted(jsonschema.Draft202012Validator(schema).iter_errors(content), key=lambda e: list(e.path)):
             errors.append(f"schema: /{'/'.join(map(str, e.path))}: {e.message}")
     except ImportError:
-        warnings.append("jsonschema not installed: schema check skipped (pip install jsonschema)")
+        # Without the schema check broken packages would pass silently, so this is an error.
+        errors.append("jsonschema not installed: pip install jsonschema (the schema check is required)")
     if errors:
         return errors, warnings  # references below assume the basic shape is right
 

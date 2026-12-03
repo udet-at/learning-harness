@@ -105,3 +105,15 @@ test("each page has its own conversation, rebuilt from the log; the context stay
   assert.deepEqual(sent[1].history.map((m) => m.content), ["alt", "antwort", "neu"]);
   assert.ok(logged.every((e) => e.data.page), "every message is logged with its page");
 });
+
+test("a session-only key is kept out of localStorage", async () => {
+  const { saveLlmSettings, loadLlmSettings } = await import("../src/chat/chat.js");
+  const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k), m }; };
+  const local = mem(), session = mem();
+  saveLlmSettings({ endpoint: "e", model: "m", apiKey: "secret", sessionOnly: true }, local, session);
+  assert.ok(![...local.m.values()].some((v) => v.includes("secret")), "not in localStorage");
+  assert.equal(loadLlmSettings(local, session).apiKey, "secret");
+  assert.equal(loadLlmSettings(local, mem()).apiKey, "", "a new session has no key");
+  saveLlmSettings({ endpoint: "e", model: "m", apiKey: "k2" }, local, session);
+  assert.equal(loadLlmSettings(local, session).apiKey, "k2");
+});
