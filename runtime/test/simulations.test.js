@@ -109,3 +109,21 @@ test("gradient-descent: small steps converge, large ones oscillate or diverge, s
   assert.equal(m.derive({ lr: 0.1, start: 2.5, steps: 30 }, {}).valley, "right");
   assert.ok(m.derive({ lr: 0.3, start: 2.5, steps: 8 }, { oldTask: true, oldWidth: 0.4 }).oldLoss > 0.1);
 });
+
+test("gradient-descent takes its loss curve from params", async () => {
+  const { default: gd, lossAt, slopeAt } = await import("../src/simulations/gradient-descent.js");
+  assert.ok(Math.abs(lossAt(1.3) - (0.1 * (1.3 ** 2 - 4) ** 2 + 0.35 * 1.3 + 0.75)) < 1e-12);
+  assert.ok(Math.abs(slopeAt(1.3) - (0.4 * 1.3 * (1.3 ** 2 - 4) + 0.35)) < 1e-12);
+  // a simple bowl (w - 1)² = 1 - 2w + w²: every small enough learning rate ends at w = 1
+  const params = { curve: [1, -2, 1], domain: [-2, 3], start: -1.5, lr: 0.3, steps: 30 };
+  const dv = gd.derive(gd.initialState(params), params);
+  assert.ok(dv.converged && Math.abs(dv.w - 1) < 0.01 && dv.valley === "right");
+  const wild = gd.derive({ ...gd.initialState(params), lr: 1.2 }, params);
+  assert.ok(wild.diverged);
+});
+
+test("labels override built-in texts", async () => {
+  const { default: sm } = await import("../src/simulations/softmax.js");
+  const params = { tokens: [{ id: "a", label: "A", logit: 1 }, { id: "b", label: "B", logit: 0 }], labels: { temperature: "Hitze" } };
+  assert.match(sm.describe(sm.derive(sm.initialState(params), params), "de", params), /Hitze/);
+});

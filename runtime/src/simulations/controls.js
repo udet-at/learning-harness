@@ -94,3 +94,12 @@ export function easer(shown, target, draw, { animate, reduced, speed = 10 }) {
     });
   };
 }
+
+// UI texts of a module in the course language, with the content package's overrides (params.labels), so a
+// module can be reused for a different subject with its own words.
+export function labelsFor(TEXT, lang, params) {
+  return { ...(TEXT[lang] ?? TEXT.en), ...(params?.labels ?? {}) };
+}
+
+// Puts a label in the quotation marks of the language (TEXT.quote, overridable via params.labels).
+export const quote = (t, x) => `${t.quote?.[0] ?? "\""}${x}${t.quote?.[1] ?? "\""}`;

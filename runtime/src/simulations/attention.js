@@ -7,21 +7,23 @@
 //
 // params: tokens [{ label, key: [x, y] }], pos (asking token, 1-based, default last), angle (0), sharp (1),
 //         minSharp (0.5), maxSharp (4), stepSharp (0.5), angleStep (15), mask (1), allowMask (false),
-//         fixed ["pos" | "angle" | "sharp"]
+//         fixed ["pos" | "angle" | "sharp"], labels ({ key: text } overrides any text in TEXT)
 // state:  pos, angle (degrees), sharp, mask (1 = causal mask on, 0 = off)
 // derived: w_<i> for every token (1-based, rounded to 0.01), focus (label), focusIndex, focusWeight,
 //          futureWeight (weight on tokens after pos), visible (number of tokens the asking token can see)
 import { s, attrs, fmt, animate, prefersReducedMotion, svgPoint } from "./svg.js";
-import { renderControls, easer } from "./controls.js";
+import { labelsFor, quote, renderControls, easer } from "./controls.js";
 import { softmaxProbs } from "./softmax.js";
 
 const TEXT = {
   de: { fixed: "fest", pos: "Fragendes Token", angle: "Richtung der Frage", sharp: "Schärfe", mask: "Maske", on: "an", off: "aus",
     left: "nach links", right: "nach rechts", ccw: "gegen den Uhrzeiger", cw: "im Uhrzeigersinn", less: "weicher", more: "schärfer",
-    looks: "schaut vor allem auf", query: "Frage (Query)", keys: "Schlüssel (Keys)", hidden: "unsichtbar (Maske)" },
+    looks: "schaut vor allem auf", query: "Frage (Query)", keys: "Schlüssel (Keys)", hidden: "unsichtbar (Maske)",
+    formula: "Gewicht = softmax(Schärfe · Query · Key)", quote: ["„", "“"] },
   en: { fixed: "fixed", pos: "Asking token", angle: "Direction of the query", sharp: "Sharpness", mask: "Mask", on: "on", off: "off",
     left: "left", right: "right", ccw: "counter-clockwise", cw: "clockwise", less: "softer", more: "sharper",
-    looks: "mostly looks at", query: "Query", keys: "Keys", hidden: "invisible (mask)" },
+    looks: "mostly looks at", query: "Query", keys: "Keys", hidden: "invisible (mask)",
+    formula: "weight = softmax(sharpness · query · key)", quote: ["“", "”"] },
 };
 
 const W = 420, ROW_Y = 44, COMPASS = { x: 92, y: 214, r: 62 };
@@ -79,15 +81,15 @@ export default {
   },
 
   describe(dv, lang = "de", params) {
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const p = defaults(params);
     const list = p.tokens.map((tk, i) => `${tk.label} ${Math.round(dv[`w_${i + 1}`] * 100)} %`).join(", ");
-    return `„${p.tokens[dv.pos - 1]?.label}“ ${t.looks} „${dv.focus}“. ${list}.`;
+    return `${quote(t, p.tokens[dv.pos - 1]?.label)} ${t.looks} ${quote(t, dv.focus)}. ${list}.`;
   },
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
     const p = defaults(params);
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const module = this;
     const vars = module.variables(p);
     let state = { ...module.initialState(p), ...initial };
@@ -160,19 +162,18 @@ export default {
       while (legend.firstChild) legend.firstChild.remove();
       const x0 = 186, f = (v) => fmt(v, lang, 1);
       const lines = [
-        [`${t.pos}: „${p.tokens[state.pos - 1]?.label}“`, 700],
+        [`${t.pos}: ${quote(t, p.tokens[state.pos - 1]?.label)}`, 700],
         [`${t.sharp}: ${f(state.sharp)}`, 400],
         [`${t.mask}: ${state.mask ? t.on : t.off}`, 400],
         ["", 400],
-        ["Gewicht = softmax(Schärfe · Query · Key)", 400],
+        [t.formula, 400],
       ];
-      if (lang !== "de") lines[4][0] = "weight = softmax(sharpness · query · key)";
       lines.forEach(([text, weight], k) => legend.append(s("text", { x: x0, y: 180 + k * 18, "font-size": k === 4 ? 10.5 : 12, "font-weight": weight, fill: "currentColor", opacity: k === 4 ? 0.75 : 1 }, text)));
     }
 
     function drawStatus() {
       const dv = module.derive(state, p);
-      status.textContent = `„${p.tokens[state.pos - 1]?.label}“ ${t.looks} „${dv.focus}“ (${Math.round(dv.focusWeight * 100)} %)`;
+      status.textContent = `${quote(t, p.tokens[state.pos - 1]?.label)} ${t.looks} ${quote(t, dv.focus)} (${Math.round(dv.focusWeight * 100)} %)`;
       svg.setAttribute("aria-label", module.describe(dv, lang, p));
       container.dataset.state = JSON.stringify({ pos: state.pos, angle: state.angle, sharp: state.sharp, mask: state.mask });
     }
@@ -180,7 +181,7 @@ export default {
     function drawControls() {
       renderControls(controls, {
         rows: [
-          { key: "pos", name: t.pos, format: (v) => `„${p.tokens[v - 1]?.label}“`, less: t.left, more: t.right },
+          { key: "pos", name: t.pos, format: (v) => `${quote(t, p.tokens[v - 1]?.label)}`, less: t.left, more: t.right },
           { key: "angle", name: t.angle, format: (v) => `${v}°`, less: t.cw, more: t.ccw, wrap: true },
           { key: "sharp", name: t.sharp, format: (v) => fmt(v, lang, 1), less: t.less, more: t.more },
           { key: "mask", name: t.mask, format: (v) => (v ? t.on : t.off), less: t.off, more: t.on },

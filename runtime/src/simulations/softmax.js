@@ -6,15 +6,16 @@
 // params: tokens [{ id, label, logit }], minT (0.1), maxT (3), stepT (0.1), temperature (1),
 //         boostToken (id, optional), minBoost (-4), maxBoost (4), stepBoost (0.5), boost (0), fixed ["temperature" | "boost"],
 //         context (text shown above, e.g. "Der Himmel ist …")
+//         labels ({ key: text } overrides any text in TEXT, for wording that fits the course)
 // state:  temperature, boost
 // derived: p_<id> (rounded to 0.01), logit_<id> (with boost), top, topProb, entropy (bits), effective (1 / sum p²)
 import { s, attrs, fmt, animate, prefersReducedMotion } from "./svg.js";
-import { renderControls, easer } from "./controls.js";
+import { labelsFor, quote, renderControls, easer } from "./controls.js";
 
 const TEXT = {
-  de: { fixed: "fest", temperature: "Temperatur", boost: "Bonus für", score: "Punktzahl (Logit)", prob: "Wahrscheinlichkeit",
+  de: { quote: ["„", "“"], fixed: "fest", temperature: "Temperatur", boost: "Bonus für", score: "Punktzahl (Logit)", prob: "Wahrscheinlichkeit",
     colder: "kälter", warmer: "wärmer", less: "weniger", more: "mehr", top: "Am wahrscheinlichsten", spread: "verteilt auf etwa", tokens: "Kandidaten" },
-  en: { fixed: "fixed", temperature: "Temperature", boost: "Bonus for", score: "Score (logit)", prob: "Probability",
+  en: { quote: ["“", "”"], fixed: "fixed", temperature: "Temperature", boost: "Bonus for", score: "Score (logit)", prob: "Probability",
     colder: "colder", warmer: "warmer", less: "less", more: "more", top: "Most likely", spread: "spread over about", tokens: "candidates" },
 };
 
@@ -68,7 +69,7 @@ export default {
   },
 
   describe(dv, lang = "de", params) {
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const p = defaults(params);
     const list = p.tokens.map((tk) => `${tk.label} ${Math.round(dv[`p_${tk.id}`] * 100)} %`).join(", ");
     return `${t.temperature} ${fmt(dv.temperature, lang)}. ${list}.`;
@@ -76,7 +77,7 @@ export default {
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
     const p = defaults(params);
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const module = this;
     const vars = module.variables(p);
     let state = { ...module.initialState(p), ...initial };
@@ -131,7 +132,7 @@ export default {
     function drawStatus() {
       const dv = module.derive(state, p);
       const top = p.tokens.find((tk) => tk.id === dv.top);
-      status.textContent = `${t.top}: „${top?.label}“ (${Math.round(dv.topProb * 100)} %) · ${t.spread} ${fmt(dv.effective, lang, 1)} ${t.tokens}`;
+      status.textContent = `${t.top}: ${quote(t, top?.label)} (${Math.round(dv.topProb * 100)} %) · ${t.spread} ${fmt(dv.effective, lang, 1)} ${t.tokens}`;
       svg.setAttribute("aria-label", module.describe(dv, lang, p));
       container.dataset.state = JSON.stringify({ temperature: state.temperature, boost: state.boost });
     }
@@ -139,7 +140,7 @@ export default {
     function drawControls() {
       const boostLabel = p.tokens.find((tk) => tk.id === p.boostToken)?.label;
       const rowsDef = [{ key: "temperature", name: t.temperature, format: (v) => fmt(v, lang, 1), less: t.colder, more: t.warmer }];
-      if (p.boostToken) rowsDef.push({ key: "boost", name: `${t.boost} „${boostLabel}“`, format: (v) => (v > 0 ? "+" : "") + fmt(v, lang, 1), less: t.less, more: t.more });
+      if (p.boostToken) rowsDef.push({ key: "boost", name: `${t.boost} ${quote(t, boostLabel)}`, format: (v) => (v > 0 ? "+" : "") + fmt(v, lang, 1), less: t.less, more: t.more });
       renderControls(controls, { rows: rowsDef, vars, state, change, fixedLabel: t.fixed, enabled });
     }
 

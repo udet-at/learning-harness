@@ -11,6 +11,10 @@
 //
 // Pure parts (initialState, variables, derive) never touch the DOM, so tests, the validator and simulated
 // learners can evaluate checks without a browser.
+//
+// Modules stay generic: everything specific to a course (tokens, words, curves, start values and wording)
+// comes from params in the content package. Every module accepts params.labels, an object that overrides
+// any of its built-in texts by key (see the TEXT table at the top of each module).
 import lever from "./lever.js";
 import wrench from "./wrench.js";
 import matrix2d from "./matrix2d.js";

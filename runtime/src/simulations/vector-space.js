@@ -5,15 +5,16 @@
 //
 // params: words [{ id, label, x, y }], min (-2), max (2), step (0.25), x, y (start), arrowLabel,
 //         fixed ["x" | "y"], showDot (false: also show the dot product)
+//         labels ({ key: text } overrides any text in TEXT, for wording that fits the course)
 // state:  x, y
 // derived: length, nearest (word id or "none"), nearestCos, cos_<id>, dot_<id> for every word
 import { s, attrs, fmt, animate, prefersReducedMotion, svgPoint } from "./svg.js";
-import { renderControls, snap, easer } from "./controls.js";
+import { labelsFor, quote, renderControls, snap, easer } from "./controls.js";
 
 const TEXT = {
-  de: { fixed: "fest", match: "Richtung passt zu", none: "Ein Pfeil der Länge null zeigt nirgendwohin.", sim: "Ähnlichkeit (Winkel)",
+  de: { quote: ["„", "“"], fixed: "fest", match: "Richtung passt zu", none: "Ein Pfeil der Länge null zeigt nirgendwohin.", sim: "Ähnlichkeit (Winkel)",
     left: "nach links", right: "nach rechts", down: "nach unten", up: "nach oben", horizontal: "waagrecht", vertical: "senkrecht", arrow: "Pfeil", length: "Länge" },
-  en: { fixed: "fixed", match: "Direction matches", none: "An arrow of length zero points nowhere.", sim: "Similarity (angle)",
+  en: { quote: ["“", "”"], fixed: "fixed", match: "Direction matches", none: "An arrow of length zero points nowhere.", sim: "Similarity (angle)",
     left: "left", right: "right", down: "down", up: "up", horizontal: "horizontal", vertical: "vertical", arrow: "Arrow", length: "Length" },
 };
 
@@ -61,7 +62,7 @@ export default {
   },
 
   describe(dv, lang = "de", params) {
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const p = defaults(params);
     if (dv.nearest === "none") return t.none;
     const w = p.words.find((x) => x.id === dv.nearest);
@@ -71,7 +72,7 @@ export default {
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
     const p = defaults(params);
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const module = this;
     const vars = module.variables(p);
     let state = { ...module.initialState(p), ...initial };
@@ -156,7 +157,7 @@ export default {
     function drawStatus() {
       const dv = module.derive(state, p);
       const w = p.words.find((q) => q.id === dv.nearest);
-      status.textContent = w ? `${t.match} „${w.label}“ (${fmt(dv.nearestCos, lang)}) · ${t.length} ${fmt(dv.length, lang)}` : t.none;
+      status.textContent = w ? `${t.match} ${quote(t, w.label)} (${fmt(dv.nearestCos, lang)}) · ${t.length} ${fmt(dv.length, lang)}` : t.none;
       svg.setAttribute("aria-label", module.describe(dv, lang, p));
       container.dataset.state = JSON.stringify({ x: state.x, y: state.y });
     }

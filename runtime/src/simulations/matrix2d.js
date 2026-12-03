@@ -5,10 +5,11 @@
 //
 // params: min (-2), max (2), step (0.5), a, b, c, d (start values), probe [x, y] (optional),
 //         probeLabel, fixed ["a", ...], showSquare (true), showDet (true)
+//         labels ({ key: text } overrides any text in TEXT, for wording that fits the course)
 // state:  a, b, c, d
 // derived: det, area (|det|), flipped, collapsed, probeX, probeY (image of the probe), identity
 import { s, attrs, fmt, animate, prefersReducedMotion, svgPoint } from "./svg.js";
-import { renderControls, snap, easer } from "./controls.js";
+import { labelsFor, renderControls, snap, easer } from "./controls.js";
 
 const TEXT = {
   de: { fixed: "fest", col1: "Bild von (1, 0)", col2: "Bild von (0, 1)", area: "Fläche ×", flipped: "gespiegelt",
@@ -56,7 +57,7 @@ export default {
   },
 
   describe(dv, lang = "de", params) {
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const p = defaults(params);
     const f = (v) => fmt(v, lang);
     let out = `${t.col1} → (${f(dv.a)}, ${f(dv.c)}); ${t.col2} → (${f(dv.b)}, ${f(dv.d)}); ${t.area} ${f(dv.det)}.`;
@@ -67,7 +68,7 @@ export default {
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
     const p = defaults(params);
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const module = this;
     const vars = module.variables(p);
     let state = { ...module.initialState(p), ...initial };

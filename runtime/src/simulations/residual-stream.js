@@ -6,16 +6,17 @@
 //
 // params: start { x, y, label }, layers [{ label, x, y }], words [{ id, label, x, y }], layers0 (start count, 0),
 //         allowAblate (false), ablate0 (0), fixed ["layers"], temperature (1)
+//         labels ({ key: text } overrides any text in TEXT, for wording that fits the course)
 // state:  layers (how many layers have added their arrow), ablate (0 = none, k = layer k switched off)
 // derived: x, y (running sum), pred (word id), p_<id>, logit_<id>, layers, ablate
 import { s, attrs, fmt, animate, prefersReducedMotion } from "./svg.js";
-import { renderControls, easer } from "./controls.js";
+import { labelsFor, quote, renderControls, easer } from "./controls.js";
 import { softmaxProbs } from "./softmax.js";
 
 const TEXT = {
-  de: { fixed: "fest", layers: "Schichten", ablate: "Abgeschaltet", none: "keine", layer: "Schicht", pred: "Vorhersage", prob: "Nächstes Token",
+  de: { quote: ["„", "“"], fixed: "fest", layers: "Schichten", ablate: "Abgeschaltet", none: "keine", layer: "Schicht", pred: "Vorhersage", prob: "Nächstes Token",
     fewer: "weniger", more: "mehr", prev: "vorige", next: "nächste", start: "Start" },
-  en: { fixed: "fixed", layers: "Layers", ablate: "Switched off", none: "none", layer: "Layer", pred: "Prediction", prob: "Next token",
+  en: { quote: ["“", "”"], fixed: "fixed", layers: "Layers", ablate: "Switched off", none: "none", layer: "Layer", pred: "Prediction", prob: "Next token",
     fewer: "fewer", more: "more", prev: "previous", next: "next", start: "Start" },
 };
 
@@ -71,7 +72,7 @@ export default {
   },
 
   describe(dv, lang = "de", params) {
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const p = defaults(params);
     const w = p.words.find((q) => q.id === dv.pred);
     const off = dv.ablate ? `, ${t.ablate}: ${p.layers[dv.ablate - 1]?.label}` : "";
@@ -80,7 +81,7 @@ export default {
 
   mount(container, { params, state: initial, lang = "de", interactive = true, onChange }) {
     const p = defaults(params);
-    const t = TEXT[lang] ?? TEXT.en;
+    const t = labelsFor(TEXT, lang, params);
     const module = this;
     const vars = module.variables(p);
     let state = { ...module.initialState(p), ...initial };
@@ -172,7 +173,7 @@ export default {
     function drawStatus() {
       const dv = module.derive(state, p);
       const w = p.words.find((q) => q.id === dv.pred);
-      status.textContent = `${t.pred}: „${w?.label}“ (${Math.round((dv[`p_${dv.pred}`] ?? 0) * 100)} %)`;
+      status.textContent = `${t.pred}: ${quote(t, w?.label)} (${Math.round((dv[`p_${dv.pred}`] ?? 0) * 100)} %)`;
       svg.setAttribute("aria-label", module.describe(dv, lang, p));
       container.dataset.state = JSON.stringify({ layers: state.layers, ablate: state.ablate });
     }
