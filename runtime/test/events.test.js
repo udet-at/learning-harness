@@ -11,7 +11,7 @@ test("ulid is well formed and monotonic within one millisecond", () => {
 });
 
 test("createEvent builds a valid envelope", () => {
-  const e = createEvent({ course: "demo", type: "item.answered", data: { correct: true } });
+  const e = createEvent({ course: "demo", type: "item.answered", data: { item: "i1", concepts: ["c1"], correct: true, grade: "good" } });
   assert.deepEqual(validateEvent(e), []);
   assert.equal(e.v, 1);
 });
@@ -32,4 +32,11 @@ test("events order by time, then id", () => {
   const b = { time: t, id: "01B" };
   const c = { time: "2026-12-01T10:00:00.000Z", id: "01Z" };
   assert.deepEqual([b, a, c].sort(compareEvents), [c, a, b]);
+});
+
+test("known types must carry the fields the state is derived from; unknown types are opaque", () => {
+  assert.throws(() => createEvent({ course: "demo", type: "item.answered", data: { correct: true } }), /data.item/);
+  assert.throws(() => createEvent({ course: "demo", type: "item.answered", data: { item: "i", concepts: ["c"], correct: true, grade: "great" } }), /grade/);
+  assert.ok(createEvent({ course: "demo", type: "item.answered", data: { item: "i", concepts: ["c"], correct: false, pretest: true } }), "pretest needs no grade");
+  assert.ok(createEvent({ course: "demo", type: "future.thing", data: { anything: 1 } }));
 });

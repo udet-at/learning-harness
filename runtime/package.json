@@ -6,6 +6,8 @@
   "description": "Runtime for interactive learning artifacts. No runtime dependencies.",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "test:llm": "node --test test-llm/*.test.js"
+    "test:llm": "node --test test-llm/*.test.js",
+    "test:browser": "node test-browser/storage.mjs",
+    "test:sim": "node test-sim/simulate.mjs --days 30"
   }
 }

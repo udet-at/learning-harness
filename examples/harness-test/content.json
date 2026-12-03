@@ -2,7 +2,7 @@
  "schema": "learning-harness/content/1",
  "course": {
   "id": "harness-test",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "title": "Hebel verstehen (Harness-Test)",
   "goal": "Du kannst erklären und vorhersagen, wann ein Hebel kippt, und warum ein langer Hebel Kraft spart, aber keine Arbeit.",
   "language": "de",
@@ -1304,6 +1304,80 @@
    },
    "hints": [
     "Fass ganz außen an und verringere dann die Kraft."
+   ]
+  },
+  {
+   "id": "gg-schubkarre",
+   "concepts": [
+    "gleichgewicht"
+   ],
+   "context": "schubkarre",
+   "taskType": "transfer",
+   "prompt": "In einer Schubkarre liegen 600 N Last, 0,5 m von der Radachse entfernt. Du hebst die Griffe 1,5 m von der Achse entfernt an. Wie viel Kraft brauchst du, um sie zu halten?",
+   "options": [
+    {
+     "text": "200 N",
+     "correct": true,
+     "feedback": "Richtig: 600 N · 0,5 m = 300 N·m, und 300 N·m : 1,5 m = 200 N."
+    },
+    {
+     "text": "600 N, so viel wie die Last",
+     "misconception": "gleiche-kraft",
+     "feedback": "Gleich sein müssen die Drehmomente, nicht die Kräfte. Deine Hände sind dreimal so weit von der Achse weg wie die Last."
+    },
+    {
+     "text": "1800 N",
+     "feedback": "Das wäre richtig, wenn die Last weit außen läge und du nah an der Achse anfasst. Hier ist es umgekehrt."
+    }
+   ],
+   "hints": [
+    "Rechne zuerst das Drehmoment der Last aus."
+   ]
+  },
+  {
+   "id": "gr-wippe",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "wippe",
+   "taskType": "prediction",
+   "prompt": "Ein leichtes Kind sitzt ganz außen auf der Wippe und hebt ein schweres Kind an, das nah an der Mitte sitzt. Wer legt dabei den längeren Weg nach oben oder unten zurück?",
+   "options": [
+    {
+     "text": "Das leichte Kind ganz außen.",
+     "correct": true,
+     "feedback": "Genau: Es braucht weniger Kraft und legt dafür den längeren Weg zurück."
+    },
+    {
+     "text": "Beide gleich weit, die Wippe ist ja ein Brett.",
+     "misconception": "kraft-geschenkt",
+     "feedback": "Außen beschreibt das Brett einen größeren Bogen als innen. Die Kraftersparnis wird mit Weg bezahlt."
+    },
+    {
+     "text": "Das schwere Kind nah an der Mitte.",
+     "feedback": "Nah an der Mitte bewegt sich das Brett am wenigsten."
+    }
+   ],
+   "hints": [
+    "Stell dir vor, wie weit sich ein Punkt außen und ein Punkt nah am Drehpunkt bewegen."
+   ]
+  },
+  {
+   "id": "gr-tuer",
+   "concepts": [
+    "goldene-regel"
+   ],
+   "context": "tuer",
+   "taskType": "causal_chain",
+   "prompt": "Du öffnest eine schwere Tür an der Klinke statt nah am Scharnier. Was passiert nacheinander?",
+   "order": [
+    "Weit vom Scharnier brauchst du weniger Kraft.",
+    "Dafür läuft deine Hand einen größeren Bogen.",
+    "Kraft mal Weg ist in beiden Fällen gleich groß.",
+    "Die Arbeit für das Öffnen bleibt dieselbe, sie fühlt sich nur leichter an."
+   ],
+   "hints": [
+    "Fang bei der Kraft an und hör bei der Arbeit auf."
    ]
   }
  ]

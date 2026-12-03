@@ -5,7 +5,8 @@ import { createMemoryStore } from "../src/storage/memory.js";
 import { createServerStore, createOutbox } from "../src/storage/server.js";
 import { exportLog, importLog, readAll } from "../src/storage/store.js";
 
-const ev = (type, data = {}) => createEvent({ course: "demo", type, data });
+const DEFAULTS = { "item.answered": { item: "i1", concepts: ["c1"], correct: true, grade: "good" }, "block.opened": { chapter: "k1", block: "b1" } };
+const ev = (type, data = {}) => createEvent({ course: "demo", type, data: { ...(DEFAULTS[type] ?? {}), ...data } });
 
 function kv() {
   const m = new Map();
@@ -99,12 +100,44 @@ function fakeClaude() {
   return { docs, claude: { use: async (name) => (name === "db" ? { collection } : name === "user" ? { id: async () => "u1" } : null) } };
 }
 
+test("server sync sets an invalid event aside instead of blocking the outbox", async () => {
+  const remote = createMemoryStore();
+  const fetchFn = async (url, init) => {
+    if (init.method === "POST") {
+      const body = JSON.parse(init.body);
+      if (body.events.some((e) => e.type === "test.broken")) return { ok: false, status: 422, json: async () => ({}) };
+      const r = await remote.append(body.events);
+      return { ok: true, json: async () => ({ ...r, cursor: "x" }) };
+    }
+    const page = await remote.read({ after: new URL(url).searchParams.get("after") });
+    return { ok: true, json: async () => ({ events: page.events, cursor: page.cursor, hasMore: false }) };
+  };
+  const outbox = createOutbox(kv(), "demo");
+  const store = createServerStore({ baseUrl: "https://x.test", token: "t", course: "demo", local: createMemoryStore(), outbox, fetchFn });
+  await outbox.add([ev("item.answered"), ev("test.broken"), ev("block.opened")]);
+  await store.sync();
+  assert.equal((await readAll(remote)).length, 2, "the good events were delivered");
+  assert.equal((await outbox.list()).length, 0, "nothing blocks the outbox");
+  assert.equal((await outbox.rejected()).length, 1, "the invalid event is kept aside");
+});
+
+test("server sync stops when the server keeps saying hasMore without moving the cursor", async () => {
+  let calls = 0;
+  const fetchFn = async () => {
+    calls++;
+    return { ok: true, json: async () => ({ events: [], cursor: "same", hasMore: true }) };
+  };
+  const store = createServerStore({ baseUrl: "https://x.test", token: "t", course: "demo", local: createMemoryStore(), outbox: createOutbox(kv(), "demo"), fetchFn });
+  await store.sync();
+  assert.ok(calls <= 2, `stopped after ${calls} calls`);
+});
+
 test("the Claude adapter packs events into per-device chunks and reloads them", async () => {
   const { docs, claude } = fakeClaude();
   const kv = new Map();
   const kvApi = { getItem: (k) => kv.get(k) ?? null, setItem: (k, v) => kv.set(k, v) };
   const store = await createClaudeStore("demo", { claude, kv: kvApi });
-  const events = Array.from({ length: 160 }, (_, i) => createEvent({ course: "demo", type: "block.opened", data: { i }, now: new Date(1e12 + i) }));
+  const events = Array.from({ length: 160 }, (_, i) => createEvent({ course: "demo", type: "block.opened", data: { chapter: "k1", block: `b${i}` }, now: new Date(1e12 + i) }));
   for (const e of events) await store.append([e]);
   assert.deepEqual(await store.append([events[0]]), { accepted: 0, duplicates: 1 });
   assert.equal(docs.size, 2, "rolled over into a second chunk");

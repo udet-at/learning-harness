@@ -35,7 +35,7 @@ The server never computes learning state (scheduling, progress). The browser der
   "data": {}
 }
 ```
-Known types: session.started, session.ended, block.opened, chapter.completed, item.answered, explanation.self_assessed, practice.step, practice.completed, concept.reset, log.imported, chat.message, event.voided. Validate the envelope strictly, but accept unknown types and treat `data` as opaque JSON.
+Known types: session.started, session.ended, block.opened, chapter.completed, item.answered, explanation.self_assessed, practice.step, practice.completed, concept.reset, log.imported, chat.message, event.voided. Validate the envelope strictly. For known types `data` must carry the fields listed in the schema's `allOf` rules (answer with 422 otherwise); further fields are allowed. Accept unknown types and treat their `data` as opaque JSON.
 
 ## Persistence API (bearer token required under /api/v1)
 - `GET /c/{course}`: serve artifact.html (no auth; the token lives in the fragment).

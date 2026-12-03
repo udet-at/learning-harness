@@ -4,26 +4,51 @@
   "title": "Learning log event",
   "description": "One immutable entry of a learner's log. Learning state is always derived from the sequence of events, never stored.",
   "type": "object",
-  "required": ["v", "id", "time", "course", "type", "data"],
+  "required": [
+    "v",
+    "id",
+    "time",
+    "course",
+    "type",
+    "data"
+  ],
   "additionalProperties": false,
   "properties": {
-    "v": { "const": 1 },
+    "v": {
+      "const": 1
+    },
     "id": {
       "description": "ULID: globally unique, sortable by creation time.",
       "type": "string",
       "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
     },
-    "time": { "type": "string", "format": "date-time" },
-    "course": { "type": "string", "minLength": 1, "maxLength": 128 },
-    "courseVersion": { "type": "string" },
-    "device": { "type": "string" },
-    "session": { "type": "string" },
+    "time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "course": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "courseVersion": {
+      "type": "string"
+    },
+    "device": {
+      "type": "string"
+    },
+    "session": {
+      "type": "string"
+    },
     "type": {
       "description": "Known types are listed in $defs.knownTypes. Unknown types are valid and ignored when deriving state.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
     },
-    "data": { "type": "object" }
+    "data": {
+      "type": "object",
+      "description": "Payload. For known types the fields the learning state is derived from are required (see allOf); further fields are allowed."
+    }
   },
   "$defs": {
     "knownTypes": {
@@ -42,7 +67,361 @@
         "event.voided"
       ]
     },
-    "confidence": { "enum": ["sure", "unsure", "guessed"] },
-    "grade": { "enum": ["again", "hard", "good", "easy"] }
-  }
+    "confidence": {
+      "enum": [
+        "sure",
+        "unsure",
+        "guessed"
+      ]
+    },
+    "grade": {
+      "enum": [
+        "again",
+        "hard",
+        "good",
+        "easy"
+      ]
+    },
+    "nonEmpty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "conceptList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/nonEmpty"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "block.opened"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "chapter",
+              "block"
+            ],
+            "properties": {
+              "chapter": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "block": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "chapter.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "chapter"
+            ],
+            "properties": {
+              "chapter": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "item.answered"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "item",
+              "concepts",
+              "correct"
+            ],
+            "properties": {
+              "item": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "concepts": {
+                "$ref": "#/$defs/conceptList"
+              },
+              "correct": {
+                "type": "boolean"
+              },
+              "grade": {
+                "$ref": "#/$defs/grade"
+              },
+              "confidence": {
+                "$ref": "#/$defs/confidence"
+              },
+              "pretest": {
+                "type": "boolean"
+              },
+              "mastered": {
+                "type": "boolean"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "not": {
+                    "required": [
+                      "pretest"
+                    ],
+                    "properties": {
+                      "pretest": {
+                        "const": true
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "grade"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "explanation.self_assessed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "item",
+              "concepts"
+            ],
+            "properties": {
+              "item": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "concepts": {
+                "$ref": "#/$defs/conceptList"
+              },
+              "grade": {
+                "$ref": "#/$defs/grade"
+              },
+              "confidence": {
+                "$ref": "#/$defs/confidence"
+              },
+              "pretest": {
+                "type": "boolean"
+              },
+              "mastered": {
+                "type": "boolean"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "not": {
+                    "required": [
+                      "pretest"
+                    ],
+                    "properties": {
+                      "pretest": {
+                        "const": true
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "grade"
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "practice.step"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "skill",
+              "correct"
+            ],
+            "properties": {
+              "skill": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "correct": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "practice.completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "skill"
+            ],
+            "properties": {
+              "skill": {
+                "$ref": "#/$defs/nonEmpty"
+              },
+              "grade": {
+                "$ref": "#/$defs/grade"
+              },
+              "confidence": {
+                "$ref": "#/$defs/confidence"
+              },
+              "pretest": {
+                "type": "boolean"
+              },
+              "mastered": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "concept.reset"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "concept"
+            ],
+            "properties": {
+              "concept": {
+                "$ref": "#/$defs/nonEmpty"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "chat.message"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "role",
+              "text"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "page": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "event.voided"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "target"
+            ],
+            "properties": {
+              "target": {
+                "type": "string",
+                "pattern": "^[0-9A-HJKMNP-TV-Z]{26}$"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -110,6 +110,7 @@ export function llmSettingsForm(ctx, { settings, onSave, onSkip, test }) {
   const endpoint = field(t.llmEndpoint, s.endpoint, "url", "https://…/v1");
   const model = field(t.llmModel, s.model);
   const key = field(t.llmKey, s.apiKey, "password");
+  const sessionOnly = h("input", { type: "checkbox", checked: Boolean(s.sessionOnly) });
   const servers = h("div");
   const addServer = (srv = {}) => {
     const name = h("input", { type: "text", value: srv.name ?? "", placeholder: "Name" });
@@ -122,11 +123,12 @@ export function llmSettingsForm(ctx, { settings, onSave, onSkip, test }) {
   (s.mcpServers ?? []).forEach(addServer);
   const results = h("ul", { class: "small" });
   const read = () => ({
-    endpoint: endpoint.input.value.trim(), model: model.input.value.trim(), apiKey: key.input.value.trim(),
+    endpoint: endpoint.input.value.trim(), model: model.input.value.trim(), apiKey: key.input.value.trim(), sessionOnly: sessionOnly.checked,
     mcpServers: [...servers.children].map((r) => r.read()).filter((x) => x.url),
   });
   return h("div", { class: "llm-form" },
     endpoint.el, model.el, key.el,
+    h("label", { class: "check small" }, sessionOnly, " ", t.llmSessionOnly),
     h("p", { class: "muted small" }, t.llmKeyNote),
     h("h3", {}, t.mcpServers), servers,
     h("button", { class: "link", onclick: () => addServer() }, t.addServer),

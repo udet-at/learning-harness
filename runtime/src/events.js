@@ -16,6 +16,30 @@ export const KNOWN_TYPES = new Set([
   "event.voided", // data: { target: <event id>, reason? } — corrections without rewriting the log
 ]);
 
+// What deriving the learning state relies on, per known type. Other fields are allowed (forward compatible).
+// Mirrors the allOf rules in schemas/event.schema.json.
+const GRADES = ["again", "hard", "good", "easy"];
+const CONFIDENCE = ["sure", "unsure", "guessed"];
+const str = (v) => typeof v === "string" && v.length > 0;
+const DATA_RULES = {
+  "block.opened": { chapter: str, block: str },
+  "chapter.completed": { chapter: str },
+  "item.answered": { item: str, concepts: (v) => Array.isArray(v) && v.length > 0 && v.every(str), correct: (v) => typeof v === "boolean" },
+  "explanation.self_assessed": { item: str, concepts: (v) => Array.isArray(v) && v.length > 0 && v.every(str) },
+  "practice.step": { skill: str, correct: (v) => typeof v === "boolean" },
+  "practice.completed": { skill: str },
+  "concept.reset": { concept: str },
+  "chat.message": { role: (v) => v === "user" || v === "assistant", text: (v) => typeof v === "string" },
+  "event.voided": { target: (v) => typeof v === "string" && ULID_PATTERN.test(v) },
+};
+const OPTIONAL_RULES = {
+  grade: (v) => GRADES.includes(v),
+  confidence: (v) => CONFIDENCE.includes(v),
+  pretest: (v) => typeof v === "boolean",
+  mastered: (v) => typeof v === "boolean",
+};
+const GRADED = new Set(["item.answered", "explanation.self_assessed"]);
+
 const TYPE_PATTERN = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
 const ENVELOPE_KEYS = new Set(["v", "id", "time", "course", "courseVersion", "device", "session", "type", "data"]);
 
@@ -43,6 +67,18 @@ export function validateEvent(event) {
   for (const key of ["courseVersion", "device", "session"]) {
     if (key in event && typeof event[key] !== "string") problems.push(`${key} must be a string`);
   }
+  if (!problems.length) problems.push(...validateData(event.type, event.data));
+  return problems;
+}
+
+// Known types must carry the fields the learning state is derived from; unknown types are opaque.
+export function validateData(type, data) {
+  const rules = DATA_RULES[type];
+  if (!rules) return [];
+  const problems = [];
+  for (const [key, ok] of Object.entries(rules)) if (!ok(data[key])) problems.push(`${type}: data.${key} missing or invalid`);
+  for (const [key, ok] of Object.entries(OPTIONAL_RULES)) if (key in data && data[key] !== undefined && !ok(data[key])) problems.push(`${type}: data.${key} invalid`);
+  if (GRADED.has(type) && !data.pretest && !GRADES.includes(data.grade)) problems.push(`${type}: data.grade required unless pretest`);
   return problems;
 }
 
