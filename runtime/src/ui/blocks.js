@@ -22,7 +22,31 @@ export function renderBlock(ctx, block, chapter, { onDone }) {
   }
   renderer(ctx, block, chapter, el, onDone);
   annotateBridgeTerms(ctx, el, chapter);
+  addCopyButtons(ctx, el);
   return el;
+}
+
+// Code blocks in content (commands and scripts to run on one's own machine) get a copy button.
+export function addCopyButtons(ctx, el) {
+  for (const pre of el.querySelectorAll("pre.code:not([data-copy])")) {
+    pre.dataset.copy = "1";
+    const btn = h("button", { type: "button", class: "copy-code" }, ctx.t.copy);
+    btn.addEventListener("click", async () => {
+      const text = pre.querySelector("code")?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(pre.querySelector("code"));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        document.execCommand?.("copy");
+      }
+      btn.textContent = ctx.t.copied;
+      setTimeout(() => (btn.textContent = ctx.t.copy), 1500);
+    });
+    pre.append(btn);
+  }
 }
 
 const RENDERERS = {
@@ -58,6 +82,7 @@ const RENDERERS = {
       if (s.state && fig?.instance) fig.instance.setState(s.state);
       list.append(h("li", {}, s.title ? h("strong", {}, s.title) : null, h("div", { class: "prose", html: renderMarkdown(s.text) })));
       annotateBridgeTerms(ctx, list.lastChild, chapter);
+      addCopyButtons(ctx, list.lastChild);
       if (shown >= steps.length) {
         more.remove();
         onDone();
@@ -107,13 +132,19 @@ export function annotateBridgeTerms(ctx, el, chapter) {
   const ids = new Set(chapter?.concepts ?? ctx.content.concepts.map((c) => c.id));
   const terms = ctx.content.concepts.filter((c) => ids.has(c.id)).flatMap((c) => c.bridge?.terms ?? []);
   if (!terms.length) return;
+  // Terms the text already gives in the bridge language, as "Gewichte (weights)", need no second label.
+  const plain = el.textContent.toLowerCase();
+  const inline = new Set(terms.filter((t) => plain.includes(`${t.local} (${t.bridge})`.toLowerCase())).map((t) => t.local));
+  for (const local of inline) ctx.seenTerms.add(local);
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(".term, button, textarea")) nodes.push(walker.currentNode);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(".term, button, textarea, pre, code")) nodes.push(walker.currentNode);
   for (const node of nodes) {
     for (const term of terms) {
+      if (inline.has(term.local)) continue;
       const at = node.nodeValue.toLowerCase().indexOf(term.local.toLowerCase());
       if (at < 0) continue;
+      if (/\p{L}/u.test(node.nodeValue[at + term.local.length] ?? "")) continue; // "Tensor" inside "Tensoren"
       const range = document.createRange();
       range.setStart(node, at);
       range.setEnd(node, at + term.local.length);

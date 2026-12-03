@@ -47,7 +47,7 @@ export function checkStep(run, task, input) {
     task.hintLevel = 0;
   } else {
     task.wrongSteps++;
-    errorRule = run.generator.diagnose?.(task.problem, task.step, value) ?? null;
+    errorRule = run.generator.diagnose?.(task.problem, task.step, value, run.skill.generator.params ?? {}) ?? null;
   }
   return { correct, errorRule, value };
 }
