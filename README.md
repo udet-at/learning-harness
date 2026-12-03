@@ -103,6 +103,10 @@ Use a key with a spending limit and never commit it. In browser mode the key is 
 
 In the browser, Anthropic's OpenAI-compatible endpoint is refused by CORS; with `https://api.anthropic.com/v1` as endpoint the runtime therefore talks to the native Messages API, which allows direct browser access.
 
+## Contributing
+
+Everything in this repository is English: code, comments, schemas, docs, commit messages and pull request texts (course prose lives outside the repository, in the course's own language). Only harness changes are accepted; courses are not kept here.
+
 ## License
 
 MIT, see `LICENSE`.

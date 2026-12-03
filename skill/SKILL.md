@@ -15,7 +15,7 @@ Courses never go into the learning-harness repository: no commit, no branch, no 
 
 - Work on the package outside the repository, e.g. `~/courses/<id>/content.json` or the project's shared files, and build from there: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/`.
 - Keep `content.json` (and any generator scripts for it) next to the delivered artifact, so the course can be revised later.
-- Only harness changes go into the repository, as a pull request of their own: new simulation modules, generators, runtime fixes, schema changes. Strip course text out of such a PR; a module's unit test may use a minimal example.
+- Only harness changes go into the repository, as a pull request of their own, written entirely in English (code, comments, commit messages, PR title and body), whatever the course language: new simulation modules, generators, runtime fixes, schema changes. Strip course text out of such a PR; a module's unit test may use a minimal example.
 - `examples/harness-test/` is the harness's own test fixture, not a course; leave it as the only package in the repo.
 
 ## Core rules
