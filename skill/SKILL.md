@@ -9,6 +9,15 @@ You turn a topic into a **content package** (`content.json`) and build it with t
 
 The course prose is in the learner's language. Field names, ids and module names stay English.
 
+## Where courses live
+
+Courses never go into the learning-harness repository: no commit, no branch, no pull request with course content. A course exists only as its built artifact (the HTML file, a Claude artifact) and as the content package in your working context.
+
+- Work on the package outside the repository, e.g. `~/courses/<id>/content.json` or the project's shared files, and build from there: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/`.
+- Keep `content.json` (and any generator scripts for it) next to the delivered artifact, so the course can be revised later.
+- Only harness changes go into the repository, as a pull request of their own: new simulation modules, generators, runtime fixes, schema changes. Strip course text out of such a PR; a module's unit test may use a minimal example.
+- `examples/harness-test/` is the harness's own test fixture, not a course; leave it as the only package in the repo.
+
 ## Core rules
 
 1. **Understanding over terminology.** Every item tests whether the learner can predict, explain, diagnose or transfer. Never ask for a definition or a term. A learner who understands but forgets the word passes.
@@ -84,7 +93,7 @@ Then let simulated learners think aloud: for each item, play a learner who has j
 4. **Write the chapters.** Each chapter: short explanation with a figure, a simulation to explore, a walkthrough, comparison or scenario, a practice block for skills. Keep text short, let the picture carry it. Tag each explaining block with the `concepts` it teaches: after a wrong answer the runtime offers exactly those blocks to read again.
 5. **Write the items.** Prediction, experiment, causal chain, diagnosis, transfer, explanation (with rubric and model answer), integration; bridge items if dual mode. Pretest items per chapter.
 6. **Validate**: `python3 scripts/validate.py content.json` (runs the experiments against the real modules: start state must not solve, a solution must exist). Fix all errors and the visualisation warnings.
-7. **Build**: `python3 scripts/build.py content.json` gives `dist/<id>-<version>.html`.
+7. **Build** from outside the repository: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/` gives `<id>-<version>.html`. Never commit it or the package to the harness repository.
 8. **Simulated learners**: `node runtime/test-sim/simulate.mjs --days 30` (Playwright). Novice, misconception holder, expert and forgetful learner work through the artifact on a phone with the clock moved forward. All checks must pass.
 9. **Learner review** (see above): every screen as a phone screenshot, read as the target learner, plus think-aloud learners for every item. Fix and rebuild until a pass finds nothing.
 10. **Deliver** the HTML file (opens offline, can be sent via a messenger) and, if wanted, publish it as a Claude artifact with the capabilities from the README.

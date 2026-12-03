@@ -20,7 +20,7 @@ Status: prototype, used with a first real course. The original design document l
 | `runtime/src/ui/` | Mobile-first UI in a fixed frame (bottom bar with overview), chapters with pretest and checkpoint, read-again links after wrong answers, review rounds, practice, learning state, settings, Safari warning, export/import, dual mode, inline or docked chat with one conversation per page | no unit tests; driven end to end by the simulated learners in a phone browser |
 | `scripts/validate.py` | Checks a content package: schema, references, quality rules of the spec | done |
 | `scripts/build.py` | Bundles runtime, styles and content into one offline HTML file | done |
-| `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course | done |
+| `examples/harness-test/` | Tiny package (2 chapters, 4 concepts, 1 skill) that exercises the harness, not a real course. Real courses are not kept in this repository: they live as artifacts and as packages outside it | done |
 | `docs/server-prompt.md` | Prompt for building the server in a FastAPI project | done |
 | `runtime/src/chat/` | Learning chat: teaching instruction and context, course tools, adapters for Claude (sample, mcp), a browser endpoint (OpenAI-compatible or the native Anthropic API) with remote MCP servers, and the own server; AI grading of explanations | done; browser mode tested against a real model, the Claude adapter is still to verify in a published artifact |
 | `runtime/src/simulations/` | Animated SVG simulations (lever/seesaw, wrench) as blocks, figures, animated walkthroughs and experiment items with checks and diagnoses | done, tested, checked on a phone |
@@ -44,6 +44,8 @@ Anything that can be pictured gets an animated SVG: a `simulation` block to expl
 Clone the repository, or download it as a ZIP from GitHub (Code → Download ZIP). The Claude skill for creating artifacts is in `skill/` and can be uploaded from that ZIP.
 
 ## Building an artifact
+
+Courses do not belong in this repository, only the harness does. Keep a course's `content.json` outside it and build there: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/`. Harness changes a course needed (simulations, generators, fixes) go in as their own pull request.
 
 ```
 python3 scripts/validate.py examples/harness-test/content.json   # needs: pip install jsonschema, and Node.js 18+
