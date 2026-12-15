@@ -694,7 +694,7 @@
           "type": "boolean"
         },
         "sequence": {
-          "description": "figure: state changes played one after another as an animation, with a replay button.",
+          "description": "figure: state changes played one after another as an animation, with a player (play / pause, step back, step forward).",
           "type": "array",
           "items": {
             "type": "object"

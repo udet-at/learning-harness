@@ -43,7 +43,7 @@ If a learner could draw a sketch of it, the artifact must show it as an **animat
 Concretely, each chapter needs at least one of:
 
 - a `simulation` block: the learner manipulates the model and watches the effect, ideally followed by `experiment` items on it;
-- a `figure` on an `explanation`, `walkthrough` or `scenario` block: an animated illustration (`sequence` of states with a replay button), or `interactive: true`;
+- a `figure` on an `explanation`, `walkthrough` or `scenario` block: an animated illustration (`sequence` of states with a player: play / pause, step back, step forward), or `interactive: true`;
 - a `walkthrough` with a `figure` whose steps each carry a `state`, so the picture changes as each step is revealed.
 
 The validator warns about every chapter without one. Treat that warning like an error unless the chapter is genuinely abstract (and say so to the user).

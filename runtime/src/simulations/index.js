@@ -32,8 +32,9 @@ export function getSimulation(id) {
 
 // Mounts a simulation into a figure element. spec: { module, params, sequence?, caption? }.
 // A sequence is a list of state changes played one after another (an animated illustration);
-// the replay button starts it again.
-export function mountSimulation(ctx, spec, { interactive = true, onChange, labels = {} } = {}) {
+// A player below the figure plays, pauses and steps through it; onStep(position) reports every change
+// (0 = start state, k = after the k-th entry of the sequence).
+export function mountSimulation(ctx, spec, { interactive = true, onChange, onStep, labels = {} } = {}) {
   const module = getSimulation(spec?.module);
   const figure = document.createElement("figure");
   figure.className = `sim sim-${spec?.module ?? "unknown"}${interactive ? " interactive" : ""}`;
@@ -53,26 +54,81 @@ export function mountSimulation(ctx, spec, { interactive = true, onChange, label
     cap.textContent = spec.caption;
     figure.append(cap);
   }
-  let timer = null;
-  const play = () => {
-    clearTimeout(timer);
-    instance.setState({ ...module.initialState(spec.params), ...(spec.state ?? {}) });
-    let i = 0;
-    const step = () => {
-      if (i >= spec.sequence.length || !figure.isConnected) return;
-      instance.setState(spec.sequence[i++]);
-      timer = setTimeout(step, spec.interval ?? 1600);
-    };
-    timer = setTimeout(step, 700);
-  };
-  if (spec.sequence?.length) {
-    const replay = document.createElement("button");
-    replay.type = "button";
-    replay.className = "link sim-replay";
-    replay.textContent = labels.replay ?? ctx.t.replay;
-    replay.addEventListener("click", play);
-    figure.append(replay);
-    play();
-  }
+  if (spec.sequence?.length) figure.player = mountPlayer(ctx, figure, instance, module, spec, labels, onStep);
   return { el: figure, instance, module };
+}
+
+// Player for a sequence: play / pause, one step back, one step forward and a position counter.
+// Position 0 is the start state, position k the state after the first k entries of the sequence, so
+// stepping back rebuilds the state from the start instead of undoing a change.
+function mountPlayer(ctx, figure, instance, module, spec, labels, onStep) {
+  const t = { ...ctx.t, ...labels };
+  const seq = spec.sequence;
+  const start = () => ({ ...module.initialState(spec.params), ...(spec.state ?? {}) });
+  let pos = 0;
+  let timer = null;
+
+  const bar = document.createElement("div");
+  bar.className = "sim-player";
+  const button = (cls, text, aria, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `sim-player-btn ${cls}`;
+    b.textContent = text;
+    b.setAttribute("aria-label", aria);
+    b.title = aria;
+    b.addEventListener("click", onClick);
+    return b;
+  };
+  const back = button("sim-back", "⏮", t.stepBack, () => { pause(); go(pos - 1); });
+  const toggle = button("sim-play", "▶", t.play, () => (timer ? pause() : play()));
+  const fwd = button("sim-fwd", "⏭", t.stepForward, () => { pause(); go(pos + 1); });
+  const count = document.createElement("span");
+  count.className = "sim-pos";
+  count.setAttribute("aria-live", "polite");
+  bar.append(back, toggle, fwd, count);
+  figure.append(bar);
+
+  const render = () => {
+    back.disabled = pos <= 0;
+    fwd.disabled = pos >= seq.length;
+    const playing = Boolean(timer);
+    toggle.textContent = playing ? "⏸" : "▶";
+    toggle.setAttribute("aria-label", playing ? t.pause : t.play);
+    toggle.title = playing ? t.pause : t.play;
+    toggle.setAttribute("aria-pressed", String(playing));
+    count.textContent = `${pos} / ${seq.length}`;
+  };
+  const go = (n) => {
+    n = Math.max(0, Math.min(seq.length, n));
+    if (n === pos + 1) instance.setState(seq[pos]);
+    else if (n !== pos) instance.setState(Object.assign(start(), ...seq.slice(0, n)));
+    pos = n;
+    render();
+    onStep?.(pos);
+  };
+  const tick = () => {
+    if (!figure.isConnected) return pause();
+    if (pos >= seq.length) return pause();
+    go(pos + 1);
+    timer = pos < seq.length ? setTimeout(tick, spec.interval ?? 1600) : null;
+    render();
+  };
+  function play() {
+    clearTimeout(timer);
+    // playing at the end starts again from the beginning
+    if (pos >= seq.length) go(0);
+    timer = setTimeout(tick, pos === 0 ? 700 : 300);
+    render();
+  }
+  function pause() {
+    clearTimeout(timer);
+    timer = null;
+    render();
+  }
+
+  instance.setState(start());
+  render();
+  play();
+  return { play, pause, go, get position() { return pos; }, get playing() { return Boolean(timer); } };
 }
