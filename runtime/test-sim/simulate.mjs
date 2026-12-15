@@ -122,7 +122,10 @@ async function simulate(name, persona, browser) {
     const promptEl = page.locator("section.item .item-prompt");
     const n = await promptEl.count();
     if (!n) return false;
-    const item = itemByPrompt.get(plain(await promptEl.last().innerText()));
+    // The item can re-render between count() and innerText(); retry on the next pass instead of waiting 30 s.
+    const text = await promptEl.last().innerText({ timeout: 2000 }).catch(() => null);
+    if (text === null) return true;
+    const item = itemByPrompt.get(plain(text));
     if (!item) return false;
     const root = page.locator("section.item").last();
     const concept = item.concepts[0];
