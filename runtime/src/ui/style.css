@@ -146,7 +146,15 @@ nav.bottom .nav-next { min-width: 7rem; }
 .chat-dock { display: none; margin-left: auto; font-size: .85rem; min-height: 0; }
 @media (min-width: 64rem) {
   .chat-dock { display: inline; }
-  #app.shell.docked { grid-template-columns: minmax(0, 1fr) 25rem; }
+  #app.shell.docked { grid-template-columns: minmax(0, 1fr) var(--chat-width, 25rem); }
+  /* drag handle on the sidebar's left edge: a grid item over the border, wide enough to hit */
+  .shell > .chat-resize { display: none; }
+  .shell.docked > .chat-resize { display: block; grid-column: 2; grid-row: 1 / 4; justify-self: start; z-index: 5; width: 12px; margin-left: -6px;
+    cursor: col-resize; touch-action: none; background: transparent; }
+  .shell.docked > .chat-resize::after { content: ""; display: block; width: 2px; height: 100%; margin: 0 auto; background: transparent; transition: background .15s; }
+  .shell.docked > .chat-resize:hover::after, .shell.docked > .chat-resize:focus-visible::after, .shell.docked > .chat-resize.dragging::after { background: var(--accent); }
+  .shell.docked > .chat-resize:focus { outline: none; }
+  .shell.resizing, .shell.resizing * { cursor: col-resize !important; user-select: none; -webkit-user-select: none; }
   .shell.docked > aside.chat-side { display: flex; flex-direction: column; grid-column: 2; grid-row: 1 / 4; overflow-y: auto; border-left: 1px solid var(--line); padding: 1rem; }
   .shell.docked .chat-side .chat-inline { margin: 0; padding: 0; border: 0; flex: 1; display: flex; flex-direction: column; }
   .shell.docked .chat-side .chat-log { flex: 1; }

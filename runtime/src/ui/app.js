@@ -113,7 +113,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
   };
   ctx.scrollTop = () => (main.scrollTop = 0);
   root.classList.add("shell");
-  clear(root).append(header, main, side, bar);
+  clear(root).append(header, main, side, chatResizer(root, t), bar);
   // The chat lives below the content, or in the sidebar when docked on a wide screen.
   const wide = typeof matchMedia === "function" ? matchMedia("(min-width: 64rem)") : null;
   const placeChat = () => {
@@ -471,4 +471,69 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
     el.append(h("p", { class: "muted small" }, `${course.id} ${course.version}`));
     return el;
   }
+}
+
+// Drag handle that sets the docked chat's width (pointer, arrow keys; double-click resets).
+// The width is remembered on this device and kept between a minimum and what leaves the content room.
+function chatResizer(root, t) {
+  const KEY = "learning-harness:chat-width";
+  const MIN = 288; // px, about 18rem
+  const MIN_CONTENT = 384; // px the content keeps at least
+  const handle = h("div", { class: "chat-resize", role: "separator", "aria-orientation": "vertical", tabindex: "0", "aria-label": t.chatResize, title: t.chatResize });
+  const clamp = (w) => Math.round(Math.max(MIN, Math.min(w, root.clientWidth - MIN_CONTENT)));
+  const current = () => root.querySelector(".chat-side")?.getBoundingClientRect().width || null;
+  const apply = (w, save = true) => {
+    if (w == null) {
+      root.style.removeProperty("--chat-width");
+      handle.removeAttribute("aria-valuenow");
+      wanted = null;
+      if (save) try { localStorage.removeItem(KEY); } catch {}
+      return;
+    }
+    w = clamp(w);
+    if (save) wanted = w;
+    root.style.setProperty("--chat-width", `${w}px`);
+    handle.setAttribute("aria-valuenow", String(w));
+    if (save) try { localStorage.setItem(KEY, String(w)); } catch {}
+  };
+  let stored = null;
+  try { stored = Number(localStorage.getItem(KEY)) || null; } catch {}
+  // the width the learner chose; the shown width may be narrower while the window is small
+  let wanted = stored;
+  if (stored) {
+    root.style.setProperty("--chat-width", `${stored}px`);
+    // clamp once the frame has a size
+    requestAnimationFrame(() => root.clientWidth && apply(stored, false));
+  }
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    handle.setPointerCapture?.(e.pointerId);
+    handle.classList.add("dragging");
+    root.classList.add("resizing");
+    const right = root.getBoundingClientRect().right;
+    const move = (ev) => apply(right - ev.clientX, false);
+    const up = (ev) => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      handle.classList.remove("dragging");
+      root.classList.remove("resizing");
+      apply(right - ev.clientX);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+  handle.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 80 : 20;
+    const w = current() ?? 400;
+    if (e.key === "ArrowLeft") apply(w + step); // the handle moves left, the chat grows
+    else if (e.key === "ArrowRight") apply(w - step);
+    else return;
+    e.preventDefault();
+  });
+  handle.addEventListener("dblclick", () => apply(null));
+  addEventListener("resize", () => wanted && apply(wanted, false));
+  return handle;
 }
