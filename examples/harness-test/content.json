@@ -215,24 +215,29 @@
       },
       "sequence": [
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch: 40 N × 0,1 m = 4 N·m. Nötig wären 12 N·m, die Mutter sitzt fest."
        },
        {
         "turned": false,
-        "grip": 0.2
+        "grip": 0.2,
+        "caption": "Gleiche Kraft, jetzt bei 0,2 m angefasst."
        },
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch: 40 N × 0,2 m = 8 N·m. Immer noch zu wenig."
        },
        {
         "turned": false,
-        "grip": 0.3
+        "grip": 0.3,
+        "caption": "Gleiche Kraft, jetzt ganz außen bei 0,3 m."
        },
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch: 40 N × 0,3 m = 12 N·m. Das reicht, die Mutter löst sich."
        }
       ],
-      "caption": "Gleiche Kraft, weiter außen angefasst: erst bei 0,3 m reicht das Drehmoment."
+      "caption": "40 N, angefasst bei 0,1 m."
      },
      "concepts": [
       "drehmoment"
@@ -314,25 +319,30 @@
       },
       "sequence": [
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch quer zum Griff: 12 N·m, das reicht."
        },
        {
         "turned": false,
-        "pull": 45
+        "pull": 45,
+        "caption": "Jetzt 45° schräg gezogen: Der blaue Hebelarm wird kürzer, etwa 0,21 m."
        },
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch bei 45°: nur etwa 8,5 N·m, die Mutter sitzt fest."
        },
        {
         "turned": false,
-        "pull": 75
+        "pull": 75,
+        "caption": "Jetzt 75° schräg: Der Hebelarm ist kaum noch 8 cm lang."
        },
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch bei 75°: nur etwa 3 N·m, viel zu wenig."
        }
       ],
       "interval": 1900,
-      "caption": "Gleiche Kraft, gleiche Stelle: je schräger der Zug, desto kürzer der Hebelarm (blau). Bei 45° reicht es schon nicht mehr."
+      "caption": "40 N bei 0,3 m, quer zum Griff gezogen. Der Hebelarm (blau) ist 0,3 m lang."
      },
      "concepts": [
       "hebelarm"
@@ -387,14 +397,16 @@
       },
       "sequence": [
        {
-        "rightArm": 2
+        "rightArm": 2,
+        "caption": "Der Erwachsene rückt auf 2 m: 1200 N·m, die Wippe kippt immer noch zu ihm."
        },
        {
-        "rightArm": 1
+        "rightArm": 1,
+        "caption": "Der Erwachsene sitzt bei 1 m: 600 N·m auf beiden Seiten, die Wippe ist im Gleichgewicht."
        }
       ],
       "interval": 1900,
-      "caption": "Das Kind wiegt etwa 300 N, der Erwachsene etwa 600 N. Er rückt von 3 m auf 1 m an die Mitte heran."
+      "caption": "Kind: 300 N × 2 m = 600 N·m. Erwachsener: 600 N × 3 m = 1800 N·m. Die Wippe kippt zum Erwachsenen."
      },
      "concepts": [
       "gleichgewicht"
@@ -469,21 +481,25 @@
       },
       "sequence": [
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch: 120 N × 0,1 m = 12 N·m reicht. Die Hand legt nur einen kurzen Weg zurück."
        },
        {
-        "turned": false
+        "turned": false,
+        "caption": "Zurück zum Anfang."
        },
        {
         "grip": 0.4,
-        "force": 30
+        "force": 30,
+        "caption": "Jetzt lang angefasst: 30 N bei 0,4 m, ein Viertel der Kraft."
        },
        {
-        "turned": true
+        "turned": true,
+        "caption": "Drehversuch: 30 N × 0,4 m = 12 N·m reicht auch, aber die Hand legt den vierfachen Weg zurück."
        }
       ],
       "interval": 1800,
-      "caption": "Kurz anfassen: 120 N, kurzer Weg. Lang anfassen: 30 N, viermal so langer Weg."
+      "caption": "Kurz angefasst: 120 N bei 0,1 m."
      },
      "concepts": [
       "goldene-regel"

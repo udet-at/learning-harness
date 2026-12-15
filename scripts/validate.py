@@ -138,6 +138,10 @@ def validate(content, path=None):
                 practised.add(b.get("skill"))
             if b["type"] == "simulation" or b.get("figure"):
                 visual_chapters.add(ch["id"])
+            seq = (b.get("figure") or {}).get("sequence") or []
+            if len(seq) > 1 and not all(isinstance(e, dict) and e.get("caption") for e in seq):
+                warnings.append(f"{where}: figure sequence without a caption on every step; one caption for the "
+                                "whole animation fits only one of its pictures")
             if b["type"] in ("concept-map", "code-sandbox"):
                 warnings.append(f"{where}: block type {b['type']} is not supported by this runtime yet")
     for ch in content["chapters"]:

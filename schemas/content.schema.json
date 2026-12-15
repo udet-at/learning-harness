@@ -694,7 +694,7 @@
           "type": "boolean"
         },
         "sequence": {
-          "description": "figure: state changes played one after another as an animation, with a player (play / pause, step back, step forward).",
+          "description": "figure: state changes played one after another as an animation, with a player (play / pause, step back, step forward). An entry may carry a caption (string) that replaces the figure's caption from that step on; the figure's own caption describes the start state.",
           "type": "array",
           "items": {
             "type": "object"

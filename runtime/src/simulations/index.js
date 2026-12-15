@@ -31,9 +31,11 @@ export function getSimulation(id) {
 }
 
 // Mounts a simulation into a figure element. spec: { module, params, sequence?, caption? }.
-// A sequence is a list of state changes played one after another (an animated illustration);
+// A sequence is a list of state changes played one after another (an animated illustration).
 // A player below the figure plays, pauses and steps through it; onStep(position) reports every change
-// (0 = start state, k = after the k-th entry of the sequence).
+// (0 = start state, k = after the k-th entry of the sequence). An entry may carry a "caption": the text
+// below the figure then follows the steps (spec.caption belongs to the start state), so every picture
+// has its own description instead of one text for the whole animation.
 export function mountSimulation(ctx, spec, { interactive = true, onChange, onStep, labels = {} } = {}) {
   const module = getSimulation(spec?.module);
   const figure = document.createElement("figure");
@@ -49,9 +51,11 @@ export function mountSimulation(ctx, spec, { interactive = true, onChange, onSte
   const initial = { ...module.initialState(spec.params), ...(spec.state ?? {}) };
   const instance = module.mount(stage, { params: spec.params, state: initial, lang, interactive, onChange });
   figure.simulation = instance; // handle for tests and simulated learners
-  if (spec.caption) {
+  const stepCaptions = spec.sequence?.some((s) => s?.caption != null);
+  if (spec.caption || stepCaptions) {
     const cap = document.createElement("figcaption");
-    cap.textContent = spec.caption;
+    cap.textContent = spec.caption ?? "";
+    if (stepCaptions) cap.setAttribute("aria-live", "polite");
     figure.append(cap);
   }
   if (spec.sequence?.length) figure.player = mountPlayer(ctx, figure, instance, module, spec, labels, onStep);
@@ -63,7 +67,10 @@ export function mountSimulation(ctx, spec, { interactive = true, onChange, onSte
 // stepping back rebuilds the state from the start instead of undoing a change.
 function mountPlayer(ctx, figure, instance, module, spec, labels, onStep) {
   const t = { ...ctx.t, ...labels };
-  const seq = spec.sequence;
+  // the caption is text for the reader, not part of the module's state
+  const seq = spec.sequence.map(({ caption, ...state }) => state);
+  const captions = spec.sequence.map((s) => s?.caption);
+  const cap = figure.querySelector("figcaption");
   const start = () => ({ ...module.initialState(spec.params), ...(spec.state ?? {}) });
   let pos = 0;
   let timer = null;
@@ -98,6 +105,8 @@ function mountPlayer(ctx, figure, instance, module, spec, labels, onStep) {
     toggle.title = playing ? t.pause : t.play;
     toggle.setAttribute("aria-pressed", String(playing));
     count.textContent = `${pos} / ${seq.length}`;
+    // a step without its own caption keeps the last one before it
+    if (cap) cap.textContent = [spec.caption, ...captions].slice(0, pos + 1).reduce((a, c) => c ?? a, "") ?? "";
   };
   const go = (n) => {
     n = Math.max(0, Math.min(seq.length, n));
