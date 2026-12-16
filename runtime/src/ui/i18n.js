@@ -1,7 +1,7 @@
 // Runtime UI strings. The course language picks the table; English is the fallback.
 const STRINGS = {
   de: {
-    home: "Startseite", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", copy: "Kopieren", copied: "Kopiert ✓", reread: "Nachlesen", replay: "↻ Animation nochmal", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
+    home: "Startseite", settings: "Einstellungen", back: "Zurück", next: "Weiter", nextStep: "Nächster Schritt", copy: "Kopieren", copied: "Kopiert ✓", reread: "Nachlesen", play: "Abspielen", pause: "Pause", stepBack: "Schritt zurück", stepForward: "Schritt vor", simCheck: "Prüfen", simSolution: "So geht es:", done: "Fertig", start: "Starten",
     continue: "Weiter", review: (n) => `Wiederholen: ${n} ${n === 1 ? "Frage" : "Fragen"}`, noReview: "Gerade ist nichts fällig.",
     chapters: "Kapitel", chapterDone: "abgeschlossen", overview: "Lernstand", overviewShort: "Übersicht",
     pretestIntro: "Bevor es losgeht: Was vermutest du? Raten ist ausdrücklich erwünscht, das zählt nicht.",
@@ -41,7 +41,7 @@ const STRINGS = {
     noLlm: "Ohne Sprachmodell: Lern-Chat und KI-Bewertung sind aus, alles andere läuft.",
     dualMode: "Fachsprache mitlernen (Dualmodus)", bridge: "Fachsprache",
     progress: (a, b) => `${a} / ${b}`,
-   chat: "Lern-Chat", you: "Du", chatDock: "⇥ In Seitenleiste", chatUndock: "⇤ Unter den Inhalt", chatPlaceholder: "Frag zum aktuellen Abschnitt …", send: "Senden", close: "Schließen",
+   chat: "Lern-Chat", you: "Du", chatDock: "⇥ In Seitenleiste", chatResize: "Breite des Chats (ziehen oder Pfeiltasten, Doppelklick setzt zurück)", chatUndock: "⇤ Unter den Inhalt", chatPlaceholder: "Frag zum aktuellen Abschnitt …", send: "Senden", close: "Schließen",
     chatIntro: "Frag, was unklar ist. Der Chat kennt den Abschnitt, den du gerade liest, und deinen Lernstand dazu.",
     chatExamMode: "Eine Aufgabe ist offen: Der Chat gibt jetzt nur Denkanstöße, keine Lösung.",
     chatTool: "schlägt nach", chatModel: "Antwort von", chatError: "Fehler", chatRateLimited: "Tageslimit erreicht, morgen geht es weiter.",
@@ -54,7 +54,7 @@ const STRINGS = {
     llmActive: (label) => `Lern-Chat aktiv: ${label}`, aiFeedback: "Einschätzung der KI (du kannst widersprechen):",
   },
   en: {
-    home: "Overview", settings: "Settings", back: "Back", next: "Next", nextStep: "Next step", copy: "Copy", copied: "Copied ✓", reread: "Read again", replay: "↻ Play again", simCheck: "Check", simSolution: "This works:", done: "Done", start: "Start",
+    home: "Overview", settings: "Settings", back: "Back", next: "Next", nextStep: "Next step", copy: "Copy", copied: "Copied ✓", reread: "Read again", play: "Play", pause: "Pause", stepBack: "Step back", stepForward: "Step forward", simCheck: "Check", simSolution: "This works:", done: "Done", start: "Start",
     continue: "Continue reading", review: (n) => `Review: ${n} due`, noReview: "Nothing is due right now.",
     chapters: "Chapters", chapterDone: "completed", overview: "Learning state", overviewShort: "Overview",
     pretestIntro: "Before you start: what do you expect? Guessing is welcome, it does not count.",
@@ -94,7 +94,7 @@ const STRINGS = {
     noLlm: "No language model: learning chat and AI grading are off, everything else works.",
     dualMode: "Learn the technical language too (dual mode)", bridge: "Technical language",
     progress: (a, b) => `${a} / ${b}`,
-   chat: "Learning chat", you: "You", chatDock: "⇥ Move to sidebar", chatUndock: "⇤ Back below the content", chatPlaceholder: "Ask about the current section …", send: "Send", close: "Close",
+   chat: "Learning chat", you: "You", chatDock: "⇥ Move to sidebar", chatResize: "Chat width (drag or arrow keys, double-click resets)", chatUndock: "⇤ Back below the content", chatPlaceholder: "Ask about the current section …", send: "Send", close: "Close",
     chatIntro: "Ask what is unclear. The chat knows the section you are reading and your learning state for it.",
     chatExamMode: "An item is open: the chat only gives hints now, no solution.",
     chatTool: "looking up", chatModel: "Answered by", chatError: "Error", chatRateLimited: "Daily limit reached, continue tomorrow.",

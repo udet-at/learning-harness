@@ -193,7 +193,7 @@ export default {
 
     function drawStatus() {
       const d = module.derive(state, p);
-      status.textContent = !state.turned ? t.ready : d.loosens ? `✅ ${t.loose} ${t.path}: ${fmt(d.handPath, lang)} m, ${t.work} ≈ ${fmt(d.work, lang, 1)} J` : `✋ ${t.stuck(fmt(d.torque, lang), fmt(p.required, lang))}`;
+      status.textContent = !state.turned ? (enabled ? t.ready : "") : d.loosens ? `✅ ${t.loose} ${t.path}: ${fmt(d.handPath, lang)} m, ${t.work} ≈ ${fmt(d.work, lang, 1)} J` : `✋ ${t.stuck(fmt(d.torque, lang), fmt(p.required, lang))}`;
       status.classList.toggle("ok", state.turned && d.loosens);
       svg.setAttribute("aria-label", module.describe(d, lang));
       container.dataset.state = JSON.stringify({ force: state.force, grip: state.grip, pull: state.pull ?? 0, turned: state.turned });

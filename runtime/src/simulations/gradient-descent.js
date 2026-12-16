@@ -157,7 +157,7 @@ export default {
 
     function drawStatus() {
       const dv = module.derive(state, p);
-      status.textContent = dv.diverged ? t.diverged : dv.converged ? `${t.converged} (${dv.valley === "left" ? t.left : t.right})` : dv.oscillating ? t.oscillating : dv.steps ? `${t.walking} ${t.loss}: ${fmt(dv.loss, lang)}` : t.ready;
+      status.textContent = dv.diverged ? t.diverged : dv.converged ? `${t.converged} (${dv.valley === "left" ? t.left : t.right})` : dv.oscillating ? t.oscillating : dv.steps ? `${t.walking} ${t.loss}: ${fmt(dv.loss, lang)}` : enabled ? t.ready : "";
       if (p.oldTask && !dv.diverged) status.textContent += ` · ${t.old}: ${fmt(dv.oldLoss, lang)}`;
       status.classList.toggle("ok", dv.converged);
       svg.setAttribute("aria-label", module.describe(dv, lang, p));

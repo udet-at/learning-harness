@@ -207,9 +207,13 @@ function readingLink(ctx, { chapter, block }) {
     }
     if (block.type === "walkthrough") {
       // the figure plays the steps' states one after another
-      const sequence = (block.steps ?? []).map((s) => s.state).filter(Boolean);
-      if (block.figure) body.append(mountSimulation(ctx, { ...block.figure, sequence }, { interactive: false }).el);
-      body.append(h("ol", { class: "walkthrough" }, (block.steps ?? []).map((s) => h("li", {}, s.title ? h("strong", {}, s.title) : null, h("div", { class: "prose", html: renderMarkdown(s.text) })))));
+      // one sequence entry per step, so the player's position marks the step it shows
+      const steps = block.steps ?? [];
+      const list = h("ol", { class: "walkthrough" }, steps.map((s) => h("li", {}, s.title ? h("strong", {}, s.title) : null, h("div", { class: "prose", html: renderMarkdown(s.text) }))));
+      const onStep = (pos) => [...list.children].forEach((li, i) => li.classList.toggle("current", i === pos - 1));
+      if (block.figure && steps.some((s) => s.state)) body.append(mountSimulation(ctx, { ...block.figure, sequence: steps.map((s) => s.state ?? {}) }, { interactive: false, onStep }).el);
+      else if (block.figure) body.append(figure(ctx, block.figure).el);
+      body.append(list);
     } else if (block.figure) body.append(figure(ctx, block.figure).el);
     if (block.type === "simulation") body.append(mountSimulation(ctx, { module: block.module, params: block.params }, { interactive: true }).el);
   });
