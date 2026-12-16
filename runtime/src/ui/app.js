@@ -214,6 +214,7 @@ export async function startApp({ root, content, store, chatAdapter = null }) {
         h("button", { onclick: () => { kvSet(key("safari-dismissed", course.id), "1"); box.remove(); } }, t.dismiss));
       list.push(box);
     }
+    if (store.readOnly) list.push(h("div", { class: "banner warn" }, t.readOnlyNotice));
     if (store.kind === "memory") list.push(h("div", { class: "banner warn" }, t.memoryWarning, " ", exportButton()));
     // Never exported: count from the first answer, so the reminder comes after a week of learning, not at once.
     const firstLearned = ctx.events.find((e) => e.type === "item.answered" || e.type === "practice.completed");

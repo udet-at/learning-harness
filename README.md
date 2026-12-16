@@ -54,7 +54,24 @@ python3 scripts/build.py examples/harness-test/content.json      # -> dist/harne
 
 The result is a single HTML file without external requests.
 
-As a Claude artifact, declare the capabilities `{db: {}, user: {}, sample: {}}` (plus `mcp` with the connectors the chat may use) so progress is stored in the Claude database and the learning chat asks Claude. Open it directly, send it via a messenger, publish it as a Claude artifact or serve it from your own server.
+As a Claude artifact, declare these capabilities (plus `mcp` with the connectors the chat may use) so progress is stored in the Claude database and the learning chat asks Claude:
+
+```json
+{
+  "db": { "rules": [
+    { "path": "", "read": "view", "write": "admin" },
+    { "path": "data/users/{self}", "write": "interact" }
+  ] },
+  "user": {},
+  "sample": {}
+}
+```
+
+The page writes only into each learner's private area (`data/users/<id>/`, unreadable even for the owner). The rules keep everything else read-only for anyone below Editor.
+
+Sharing a course with other learners: give them the **Contributor** role. They learn with their own progress in their own Claude account, use the chat, and cannot change the course (only Editors and the owner publish versions). Viewers and Commenters may not write the artifact's database at all, not even their own private area; the platform also gives people from outside the owner's organization only that level unless they are Editors. For them the page switches to browser storage on the first refused write and says so in a banner; progress then stays in that browser (export works as usual).
+
+Open it directly, send it via a messenger, publish it as a Claude artifact or serve it from your own server.
 
 ## Development
 

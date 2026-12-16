@@ -96,7 +96,7 @@ Then let simulated learners think aloud: for each item, play a learner who has j
 7. **Build** from outside the repository: `python3 scripts/build.py ~/courses/<id>/content.json --out ~/courses/<id>/` gives `<id>-<version>.html`. Never commit it or the package to the harness repository.
 8. **Simulated learners**: `node runtime/test-sim/simulate.mjs --days 30` (Playwright). Novice, misconception holder, expert and forgetful learner work through the artifact on a phone with the clock moved forward. All checks must pass.
 9. **Learner review** (see above): every screen as a phone screenshot, read as the target learner, plus think-aloud learners for every item. Fix and rebuild until a pass finds nothing.
-10. **Deliver** the HTML file (opens offline, can be sent via a messenger) and, if wanted, publish it as a Claude artifact with the capabilities from the README.
+10. **Deliver** the HTML file (opens offline, can be sent via a messenger) and, if wanted, publish it as a Claude artifact with the capabilities and database rules from the README. When the course is shared, recommend the Contributor role (see README, sharing).
 
 ## Reference
 

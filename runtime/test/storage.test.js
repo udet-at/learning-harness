@@ -82,11 +82,13 @@ test("server adapter keeps events offline and syncs later", async () => {
 
 import { createClaudeStore } from "../src/storage/claude.js";
 
-function fakeClaude() {
+function fakeClaude({ refuse = null } = {}) {
   const docs = new Map();
   const collection = (path) => ({
     doc: (id) => ({
       async set(body) {
+        const err = refuse?.();
+        if (err) throw err;
         docs.set(`${path}/${id}`, structuredClone(body));
       },
     }),
@@ -145,4 +147,34 @@ test("the Claude adapter packs events into per-device chunks and reloads them", 
   const again = await createClaudeStore("demo", { claude, kv: kvApi });
   const { events: read } = await again.read();
   assert.equal(read.length, 160);
+});
+
+test("a viewer whose writes the Claude database refuses learns on in the fallback store", async () => {
+  const { docs, claude } = fakeClaude();
+  const kvApi = { getItem: () => "dev1", setItem() {} };
+  const owner = await createClaudeStore("demo", { claude, kv: kvApi });
+  await owner.append([ev("item.answered")]);
+  // Same stored chunk, but this viewer may only read (Viewer or Commenter).
+  const readOnly = fakeClaude({ refuse: () => Object.assign(new Error("You can't change this artifact's data."), { code: "invalid_argument" }) });
+  for (const [k, v] of docs) readOnly.docs.set(k, v);
+  const local = createMemoryStore();
+  const store = await createClaudeStore("demo", { claude: readOnly.claude, kv: { getItem: () => "dev2", setItem() {} }, fallback: async () => local });
+  assert.equal(store.kind, "claude");
+  const r = await store.append([ev("block.opened")]);
+  assert.deepEqual(r, { accepted: 1, duplicates: 0 });
+  assert.equal(store.readOnly, true);
+  assert.equal(store.kind, "memory");
+  assert.equal((await readAll(store)).length, 2, "the loaded event was copied over, the new one kept");
+  await store.append([ev("block.opened")]);
+  assert.equal((await readAll(local)).length, 3);
+});
+
+test("a transient Claude database error is retried once before falling back", async () => {
+  let calls = 0;
+  const { claude } = fakeClaude({ refuse: () => (++calls === 1 ? Object.assign(new Error("busy"), { code: "unavailable" }) : null) });
+  // refuse() returning null means: let the write through.
+  const store = await createClaudeStore("demo", { claude: { use: claude.use }, kv: { getItem: () => "d", setItem() {} }, fallback: async () => createMemoryStore(), retryDelay: 1 });
+  await store.append([ev("item.answered")]);
+  assert.equal(store.readOnly, false);
+  assert.equal(store.kind, "claude");
 });

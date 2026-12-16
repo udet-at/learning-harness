@@ -5,6 +5,11 @@
 // packed into chunk documents instead of one document per event. Each device writes only its own chunks
 // (last-writer-wins would otherwise drop events written in parallel on two devices):
 //   data/users/<userId>/log~<course>~<device>~<n>   { course, device, n, events: [...] }
+//
+// Viewers and Commenters (and, depending on the plan, people from outside the owner's organization)
+// may read the artifact but never write its database, not even their own private area. The first
+// refused write therefore switches the store, for the rest of the visit, to the fallback (browser
+// storage): everything loaded so far is copied there and learning goes on. `readOnly` tells the UI.
 import { compareEvents } from "../events.js";
 import { ulid } from "../ulid.js";
 
@@ -21,7 +26,11 @@ function deviceId(kv) {
   }
 }
 
-export async function createClaudeStore(course, { claude = globalThis.claude, kv = globalThis.localStorage } = {}) {
+// Codes after which retrying the same write cannot succeed for this viewer.
+const transient = (e) => e?.code === "unavailable";
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function createClaudeStore(course, { claude = globalThis.claude, kv = globalThis.localStorage, fallback = null, retryDelay = 500 } = {}) {
   if (!claude?.use) return null;
   const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
   if (!db || !user) return null;
@@ -45,11 +54,36 @@ export async function createClaudeStore(course, { claude = globalThis.claude, kv
   all.sort(compareEvents);
 
   let queue = Promise.resolve();
-  return {
-    kind: "claude",
+  let local = null; // the fallback store, once the database refused a write
+
+  async function write(n, body) {
+    try {
+      await chunkRef(n).set(body);
+    } catch (e) {
+      if (!transient(e)) throw e;
+      await wait(retryDelay + Math.random() * retryDelay);
+      await chunkRef(n).set(body);
+    }
+  }
+
+  async function switchToFallback(error) {
+    if (!fallback) throw error;
+    local = await fallback();
+    if (all.length) await local.append(all);
+    store.readOnly = true;
+    store.reason = error?.code ?? "write_refused";
+  }
+
+  const store = {
+    get kind() {
+      return local ? local.kind : "claude";
+    },
+    readOnly: false,
+    reason: null,
     append(events) {
       // One write at a time per document: appends are serialised.
       const run = queue.then(async () => {
+        if (local) return local.append(events);
         let accepted = 0;
         let duplicates = 0;
         const fresh = [];
@@ -63,23 +97,32 @@ export async function createClaudeStore(course, { claude = globalThis.claude, kv
         }
         if (!fresh.length) return { accepted, duplicates };
         let next = [...own.events, ...fresh];
+        let n = own.n;
         if (own.events.length && (next.length > CHUNK_EVENTS || JSON.stringify(next).length > CHUNK_BYTES)) {
-          own = { n: own.n + 1, events: [] };
+          n = own.n + 1;
           next = [...fresh];
         }
-        await chunkRef(own.n).set({ course, device, n: own.n, events: next });
-        own.events = next;
+        try {
+          await write(n, { course, device, n, events: next });
+        } catch (e) {
+          for (const ev of fresh) ids.delete(ev.id);
+          await switchToFallback(e);
+          return local.append(events);
+        }
+        own = { n, events: next };
         all.push(...fresh);
         return { accepted, duplicates };
       });
       queue = run.catch(() => {});
       return run;
     },
-    // Cursor is a position in the loaded log, in canonical order.
+    // Cursor is a position in the loaded log, in canonical order (or the fallback's own cursor).
     async read({ after = null, limit = 500 } = {}) {
+      if (local) return local.read({ after, limit });
       const start = after ?? 0;
       const events = all.slice(start, start + limit);
       return { events, cursor: start + events.length };
     },
   };
+  return store;
 }

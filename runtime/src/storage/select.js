@@ -17,15 +17,12 @@ export function takeTokenFromLocation({ location = globalThis.location, history 
 }
 
 export async function selectStore({ course, serverUrl = globalThis.location?.origin }) {
-  const claudeStore = await createClaudeStore(course).catch(() => null);
+  const openLocal = () => createBrowserStore(course).catch(() => createMemoryStore());
+  // A viewer without write access to the Claude database learns on in browser storage.
+  const claudeStore = await createClaudeStore(course, { fallback: openLocal }).catch(() => null);
   if (claudeStore) return claudeStore;
 
-  let local;
-  try {
-    local = await createBrowserStore(course);
-  } catch {
-    local = createMemoryStore();
-  }
+  const local = await openLocal();
 
   const token = takeTokenFromLocation();
   if (token && serverUrl) {
